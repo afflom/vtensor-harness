@@ -2,7 +2,7 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Browser operand ownership](prism/pins/README.md) now runs the shared compiler in the inference worker. All pins drained in the checkpoint and cancellation tests. In two fresh local comparisons the new worker averaged 38.09 s for inference, up from 35.55 s.
+[Browser operand ownership](prism/pins/README.md) uses the shared indexed compiler to resolve repeated reads within a numerical call. Fixed frames transfer ownership, and weight and KV placements require the current allocation identity for release. The report includes cancellation checks and paired Chromium timings.
 
 [Indexed embedding verification](prism/segments/README.md) removes 2.88 GB from mandatory browser startup checks. A fresh 48-position prompt verified 40.67 MB of selected groups. Paired local Chromium runs averaged 47.59 s from launch through one generated token, down from 52.06 s. This excludes model download and discovery.
 

@@ -111,12 +111,24 @@ test('only a completed signed representation replaces a pinned verified source',
         projection:{family:'layer',index:0,consumers:1},
         frames:[{payload,view:viewAddress(payload,name,0,stride,role)}]};
     });
+    const claim=pool.claim;
+    const writers=new Map();
+    pool.claim=(...args)=>{
+      const offer=claim(...args);
+      writers.set(offer.block.ptr,offer);
+      return offer;
+    };
     const select=()=>run([0],[1,0],{format:1,width:1,rows:1,workers:1,rankBytes:8,slots:1,prices:[20,21,1]});
     await select();
     const original=words[0];
     await select();
     const pending=words[1];
     assert(pending&&pending!==original);
+    const writer=writers.get(pending);
+    assert(writer.pinned);
+    assert.throws(()=>pool.vacate(pending),/lease/);
+    assert.throws(()=>pool.unpin(writer),/lease/);
+    assert.throws(()=>pool.release(writer),/lease/);
     if(complete)Atomics.add(words,pending/4,1);
     await select();
     assert.equal(words[0],complete?0:original);
@@ -176,4 +188,127 @@ test('detached buffers and changed frame coordinates cannot publish a fixed oper
   assert.throws(()=>worker.receiveFixed(data,name,0,1));
   assert.throws(()=>worker.receiveFixed(transferred,name,1,1));
   assert.deepEqual([...worker.receiveFixed(transferred,name,0,1)],[7]);
+});
+
+test('indexed prefix evidence cannot grant another occurrence a read',()=>{
+  const current=incidence();
+  const references=Array.from({length:3},(_,port)=>({...current,port}));
+  const {record,bytes}=buildObligations(references);
+  const full=bind(record,bytes,record.wasm);
+  const {facts,uses,views:[view]}=record.manifest;
+  for(let mask=0;mask<2**facts.length;mask++){
+    const evidence=new Set(facts.filter((_,i)=>mask&(1<<i)));
+    const actual=full(evidence);
+    for(const use of uses){
+      const prior=uses.some(other=>other!==use&&evidence.has(other.held));
+      const hit=resolve(evidence.has(use.permit),use.dependencies.every(x=>evidence.has(x)),
+        evidence.has(view.verified),evidence.has(use.held),prior);
+      for(const op of ['eligible','readable','acquire'])
+        assert.equal(!!hit[op],actual.some(x=>x.op===op&&x.key===use.key));
+      assert.equal(!!hit.pinned,actual.some(x=>x.op==='pinned'));
+      if(hit.eligible)assert.equal(!!hit.prepare,actual.some(x=>x.op==='prepare'));
+    }
+  }
+});
+
+test('the worker retains the admitted coordinate order across an asynchronous read',async()=>{
+  const pending=Promise.withResolvers();
+  const {pool,run,words,heap}=fixture(8,async(name,offsets,stride,role)=>{
+    const result=offsets.map(off=>({...frame(new Uint8Array(stride).fill(off+1).buffer,
+      name,off,stride,role),retention:offsets.length}));
+    offsets.reverse();
+    await pending.promise;
+    return result;
+  });
+  const indices=[0,4];
+  const job=run(indices);
+  indices.reverse();
+  pending.resolve();
+  await job;
+  assert.deepEqual([heap[words[0]],heap[words[1]]],[1,5]);
+  pool.unlock();
+});
+
+test('a resident cannot be vacated by address before, during or after the read join',async()=>{
+  const pending=Promise.withResolvers();
+  const {pool,run,words}=fixture(4,(...args)=>args[1][0]===0?rows(...args):pending.promise);
+  const install=pool.install;
+  let source;
+  pool.install=(...args)=>source=install(...args);
+  await run([0]);
+  const ptr=words[0];
+  pool.unlock();
+  assert.throws(()=>pool.vacate(ptr),/lease/);
+  assert.throws(()=>pool.release(source.offer),/lease/);
+  const active=run([0,4]);
+  assert.throws(()=>pool.unpin(source.offer),/lease/);
+  assert.throws(()=>pool.vacate(ptr),/lease/);
+  pending.resolve(await rows('projection',[4],4,'row'));
+  await active;
+  assert.equal(words[0],ptr);
+  assert.equal(words[1],ptr);
+  pool.unlock();
+  assert.throws(()=>pool.vacate(ptr),/lease/);
+  pool.resize(0);
+  assert.equal(pool.stats().poolLiveBytes,0);
+});
+
+test('descriptor writes cannot alias an unrelated live state allocation',async()=>{
+  const {pool,run,heap}=fixture(8,rows,assert.fail);
+  const ptr=pool.acquire(4);
+  const state=pool.claim(4,()=>({restore:0,write:0}),()=>{},ptr);
+  heap.fill(19,ptr,ptr+4);
+  pool.unlock();
+  await assert.rejects(run([0],undefined,undefined,ptr),/overlaps/);
+  assert.deepEqual([...heap.subarray(ptr,ptr+4)],[19,19,19,19]);
+  assert.throws(()=>pool.vacate(ptr),/lease/);
+  assert.throws(()=>pool.vacate(ptr,{...state}),/lease/);
+  pool.release(state);
+  pool.vacate(ptr,state);
+});
+
+test('a fixed transfer has one owner even if the input frame object is retained',()=>{
+  const fixed=frame(Uint8Array.of(3,8).buffer,'x',0,2);
+  const before=new Uint8Array(fixed.buffer);
+  const received=worker.receiveFixed(fixed,'x',0,2);
+  assert.equal(before.byteLength,0);
+  assert.deepEqual([...received],[3,8]);
+  assert.throws(()=>worker.receiveFixed(fixed,'x',0,2));
+});
+
+test('a rejection after alias acquisition drains the whole invocation exactly once',async()=>{
+  const failure=new DOMException('withdrawn','AbortError');
+  const {pool,run}=fixture(4,rows,()=>{
+    assert.throws(()=>pool.unlock(),/lease/);
+    throw failure;
+  });
+  await assert.rejects(run([0,0,0]),error=>error===failure);
+  const before=pool.stats();
+  assert.equal(before.operandPins,1);
+  assert.equal(before.operandShares,2);
+  assert.equal(before.operandDrains,1);
+  assert.equal(before.operandPinnedBytes,before.operandDrainedBytes);
+  pool.unlock();
+  assert.equal(pool.stats().operandDrains,before.operandDrains);
+  pool.resize(0);
+  assert.equal(pool.stats().poolLiveBytes,0);
+});
+
+test('a descriptor cannot wrap the WASM address space or the host integer domain',async()=>{
+  for(const dest of [2**32-4,Number.MAX_SAFE_INTEGER-3]){
+    const {pool,run}=fixture(4,assert.fail,assert.fail);
+    await assert.rejects(run([0,0],undefined,undefined,dest),/outside workspace/);
+    assert.equal(pool.stats().operandAcquires,0);
+  }
+});
+
+test('a join callback cannot trigger release of its own enclosing join',async()=>{
+  const {pool,run}=fixture(4,rows);
+  await run([0]);
+  pool.afterRead(()=>{
+    assert.throws(()=>pool.unlock(),/Reentrant lease barrier/);
+    assert.equal(pool.stats().operandDrains,0);
+  });
+  pool.unlock();
+  assert.equal(pool.stats().operandDrains,1);
 });

@@ -15,16 +15,85 @@ function transform(path,artifact){
     text=text.replace(a,()=>b);
   };
   switch(basename(path)){
+    case 'placement.mjs':
+      change('function release(ptr) {','function release(ptr,owner) {');
+      change('    leases.delete(ptr);',`    if(block.offer!==owner||owner?.pinned)throw Error('Invalid browser operand lease');
+    leases.delete(ptr);`);
+      change('    regions.add(region);',`    low=Math.min(low,ptr);high=Math.max(high,ptr+bytes);
+    regions.add(region);`);
+      change('    prepare,release,',`    prepare,release,
+    descriptor(ptr,end){
+      if(end<=low||ptr>=high)return;
+      for(const region of regions)if(ptr<region.ptr+region.size&&region.ptr<end)
+        throw Error('Descriptor overlaps provider lease');
+    },`);
+      change('  const regions=new Set()', '  let low=Infinity,high=0;const regions=new Set()');
+      break;
+    case 'cells.mjs':
+      change('    pool.vacate(p.ptr);','    pool.vacate(p.ptr,p.offer);');
+      break;
     case 'residency.mjs':
-      change('const joins=[];', 'const joins=[];let fence;');
-      change('function unlock() {','function unlock() {fence.barrier();');
-      change('afterRead(f){','fence(f){if(fence)throw Error("Duplicate pool owner");fence=f;},afterRead(f){');
-      change('unpin(p){','unpin(p){fence.release(p);');
-      change('vacate(ptr){','vacate(ptr){fence.vacate(ptr);');
+      change('const joins=[];', 'const joins=[];let fence,joining=false;const disposers=new WeakMap();');
+      change('function unlock() {',`function unlock() {
+    fence?.barrier();
+    if(joining)throw Error('Reentrant lease barrier');
+    joining=true;
+    try{`);
+      change('    locks.clear();','    locks.clear();}finally{joining=false;}');
+      change('const p={bytes,measure,retire,immutable};','const p={bytes,measure,immutable};disposers.set(p,retire);');
+      change('      p.retire();',`      if(p.pinned||!entries.has(p))throw Error('Invalid retirement');
+      disposers.get(p)(p);`);
+      change('    afterRead(f){',`    descriptor(ptr,size,view){
+      const end=ptr+size;
+      if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(end)||end>view.byteLength)
+        throw Error('Invalid browser descriptor');
+      layout.descriptor(ptr,end);
+    },
+    fence(f){
+      if(fence)throw Error('Duplicate pool owner');
+      fence=f;
+      return {
+        abandon(ptr){layout.release(ptr);},
+        retire(p){layout.release(p.block.ptr,p);},
+        settle(p){
+          if(!joining||!p.immutable||!locks.has(p)||p.block.offer!==p)
+            throw Error('Invalid browser operand lease');
+          fence.release(p);
+          locks.delete(p);p.pinned=false;
+          release(p);
+          layout.release(p.block.ptr,p);
+        }
+      };
+    },
+    afterRead(f){`);
+      change('unlock,release,claim,',`unlock,release(p){
+      if(p.immutable&&entries.has(p))throw Error('Invalid browser operand lease');
+      release(p);
+    },claim,`);
+      change('unpin(p){locks.delete(p);',`unpin(p){
+      if(p.immutable||!locks.has(p))throw Error('Invalid browser operand lease');
+      locks.delete(p);`);
+      change('vacate(ptr){layout.release(ptr);}',`vacate(ptr,owner){
+      if(owner?.immutable)throw Error('Invalid browser operand lease');
+      if(!owner)fence?.barrier();
+      layout.release(ptr,owner);
+    }`);
+      change('claim(src.length,()=>({restore:micros,write:0}),()=>{',
+        'claim(src.length,()=>({restore:micros,write:0}),owner=>{');
+      change('          layout.release(ptr);','          layout.release(ptr,owner);');
       break;
     case 'executable.mjs':
       change('executionViews(pool,resize)','executionViews(pool,resize,leases)');
+      change("      pool.vacate(ptr);\n      throw Error", "      leases.abandon(ptr);\n      throw Error");
+      change('    const witness=()',`    try{leases.writer(ptr,rankBytes);}catch(error){leases.abandon(ptr);throw error;}
+    const witness=()`);
+      change('const offer=pool.claim(rankBytes,()=>({restore:source,write:0}),()=>{',
+        'const offer=pool.claim(rankBytes,()=>({restore:source,write:0}),owner=>{');
+      change('      pool.vacate(ptr);\n    },ptr,true);','      leases.retire(owner);\n    },ptr,true);');
+      change('pool.unpin(offer);pool.release(offer);pool.vacate(ptr);','leases.settle(offer);');
+      change('pool.unpin(old);pool.release(old);pool.vacate(raw);','leases.settle(old);');
       change('p.offer=offer;p.sealed=true;','p.offer=offer;p.sealed=true;leases.promote(p,old);');
+      change('      const h=heap();','      const h=heap();pool.descriptor(dest,slots*2*word,h);');
       break;
     case 'gather.mjs':{
       const {record,encoded}=artifact;
@@ -33,15 +102,23 @@ function transform(path,artifact){
       change('export { receive, payloadReady };',guest+
         'export {payloadReady};export function receiveFixed(frame,name,offset,size,role){'+
         'const view=receive(frame,name,offset,size,role);'+
-        'if(!decide(typeof name==="string",Number.isSafeInteger(offset)&&offset>=0,true,false).acquire)throw Error("Unbound fixed operand");return view;}');
+        'if(!decide(typeof name==="string",Number.isSafeInteger(offset)&&offset>=0,true,false).acquire)throw Error("Unbound fixed operand");return new Uint8Array(view.buffer.transferToFixedLength());}');
       change('const executable=executionViews(pool,delta=>{residentBytes+=delta;});',
         'const leases=ownership(decide,pool);const executable=executionViews(pool,delta=>{residentBytes+=delta;},leases);');
       change('pool.describe(executable.stats);','pool.describe(()=>({...executable.stats(),...leases.stats()}));');
       change('  return async (name, base,','  return leases.run(async (name, base,');
       change('    pool.unlock();','');
+      change('    const tensor = address(',`    offsets=offsets.slice();
+    if(route)route=route.slice();
+    if(ranks)ranks={...ranks,prices:ranks.prices.slice()};
+    const tensor = address(`);
+      change('await read(name, missing, stride, role)', 'await read(name, missing.slice(), stride, role)');
       change('    const response = missing.length','    leases.demand(tensor,selected);\n    const response = missing.length');
       change('          payloads.set(payload,p);','          leases.publish(p,offer,payload);payloads.set(payload,p);');
       change('      const target=heap();', '      const target=heap();leases.acquire(tensor,selected,offsets,target,dest,(ranks?ranks.slots*2:offsets.length)*addressBytes);');
+      change('for (const ptr of placements) pool.vacate(ptr);','for (const ptr of placements) leases.abandon(ptr);');
+      change('      const refs=new Uint32Array(target.buffer','      if(!ranks){const refs=new Uint32Array(target.buffer');
+      change('refs[i]=selected.get(offset).physical.ptr;','refs[i]=selected.get(offset).physical.ptr;}');
       change('    }\n  };\n}', '    }\n  });\n}');
       break;
     }
@@ -52,7 +129,7 @@ function transform(path,artifact){
 export async function bundle(artifact,format='iife'){
   const edits=new Map();
   const plugins=artifact?[{name:'operand-ownership',setup(b){
-    b.onLoad({filter:/\/src\/prism\/(gather|residency|executable)\.mjs$/},({path})=>{
+    b.onLoad({filter:/\/src\/prism\/(gather|residency|executable|placement|cells)\.mjs$/},({path})=>{
       const contents=transform(path,artifact);
       edits.set(basename(path),identity(contents));
       return {contents,loader:'js'};
@@ -60,7 +137,7 @@ export async function bundle(artifact,format='iife'){
   }}]:[];
   const result=await build({entryPoints:[resolve('src/prism/gather.mjs')],bundle:true,minify:true,format,
     globalName:format==='iife'?'PrismFrame':undefined,write:false,plugins});
-  if(artifact)assert.deepEqual([...edits.keys()].sort(),['executable.mjs','gather.mjs','residency.mjs']);
+  if(artifact)assert.deepEqual([...edits.keys()].sort(),['cells.mjs','executable.mjs','gather.mjs','placement.mjs','residency.mjs']);
   return result.outputFiles[0].text;
 }
 const marker=/^var LLAMA_CPP_WORKER_CODE = (.+);$/m;

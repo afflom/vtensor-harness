@@ -4,17 +4,26 @@ import {bind} from '../../prism/obligations/instance.mjs';
 // Construct this once in the worker, before accepting a physical address.
 export function guest(record,bytes,expected){
   const resolve=bind(record,bytes,expected);
-  const {uses:[use],views:[view]}=record.manifest;
+  const {uses,views:[view]}=record.manifest;
+  const current=uses.find(u=>u.dependencies.length);
+  const prefix=uses.find(u=>!u.dependencies.length);
+  if(uses.length!==2||!current||!prefix||current.view!==view.key||prefix.view!==view.key)
+    throw Error('Incompatible browser read region');
   const states=new Map();
-  return (permit,ready,verified,held)=>{
-    const input=[permit&&use.permit,verified&&view.verified,held&&use.held];
-    if(ready)input.push(...use.dependencies);
-    const known=input.filter(Boolean);
-    // The key is the complete evidence bitset of the compiled incidence.
-    const key=known.reduce((n,x)=>n+2**record.manifest.facts.indexOf(x),0);
+  return (permit,ready,verified,held,prior=false)=>{
+    // These booleans are the complete changing observations of the indexed
+    // region. A prior hold never supplies the new incidence's authority.
+    const key=permit | ready<<1 | verified<<2 | held<<3 | prior<<4;
     let outputs=states.get(key);
     if(!outputs){
-      outputs=Object.freeze(Object.fromEntries(resolve(known).map(({op})=>[op,true])));
+      const known=[];
+      if(permit)known.push(current.permit);
+      if(ready)known.push(...current.dependencies);
+      if(verified)known.push(view.verified);
+      if(held)known.push(current.held);
+      if(prior)known.push(prefix.held);
+      outputs=Object.freeze(Object.fromEntries(resolve(known)
+        .filter(o=>o.key!==prefix.key).map(({op})=>[op,true])));
       states.set(key,outputs);
     }
     return outputs;
@@ -31,10 +40,9 @@ export function ownership(resolve,pool){
   }
   // Unpublished placement is a transaction. A second invocation cannot
   // release a placement or race an asynchronous Blob read.
-  pool.fence({
+  const {abandon,retire,settle}=pool.fence({
     barrier(){check(!active);},
-    release(offer){check(!held.has(offer));},
-    vacate(ptr){for(const offer of held.keys())check(offer.block.ptr!==ptr);}
+    release(offer){check(!held.has(offer));}
   });
   function publish(p,offer,payload){
     check(offer.immutable&&offer.pinned&&offer.block.offer===offer&&offer.block.ptr===p.ptr);
@@ -66,30 +74,35 @@ export function ownership(resolve,pool){
   // row witness promotes them after the read join.
   function acquire(tensor,selected,offsets,heap,dest,length){
     check(active?.tensor===tensor&&selected===active.selected&&!held.size);
-    const first=new Map();
+    pool.descriptor(dest,length,heap);
+    active.dest=dest;active.end=dest+length;
     for(const off of offsets){
       const entry=selected.get(off),p=entry.physical,offer=p.offer,b=offer.block;
       const proof=published.get(offer);
       const bound=proof?.p===p&&proof.payload===entry.payload&&proof.rank===!!p.sealed;
       const owned=offer.pinned&&offer.immutable&&b.offer===offer&&b.ptr===p.ptr&&b.size===offer.bytes;
       check(owned&&b.ptr>0&&b.ptr+b.size<=heap.byteLength);
-      check(b.ptr>=dest+length||b.ptr+b.size<=dest);
-      const result=resolve(!failed,bound,owned,false);
+      const previous=held.get(offer);
+      const result=resolve(!failed,!!bound,!!owned,false,!!previous);
       check(result.acquire);
+      if(result.pinned){
+        check(previous===proof);
+        costs.operandShares++;
+      }else{
+        check(!previous&&resolve(!failed,true,true,true).pinned);
+        held.set(offer,proof);
+        costs.operandPins++;
+        costs.operandPinnedBytes+=offer.bytes;
+      }
       costs.operandAcquires++;
-      if(first.has(offer))costs.operandShares++;
-      else first.set(offer,proof);
     }
-    check(first.size);
-    for(const [offer,proof] of first){
-      check(resolve(!failed,true,true,true).pinned);
-      held.set(offer,proof);
-      costs.operandPins++;
-      costs.operandPinnedBytes+=offer.bytes;
-    }
+    check(held.size);
     // afterRead is LIFO. Register this join after rank destinations, so
     // consumers drain before the producer retires the encoded source.
     active.acquired=true;
+  }
+  function writer(ptr,size){
+    check(active?.acquired&&(ptr+size<=active.dest||ptr>=active.end));
   }
   function drain(){
     for(const [offer,proof] of held){
@@ -119,5 +132,5 @@ export function ownership(resolve,pool){
       }
     };
   }
-  return {run,publish,promote,demand,acquire,stats:()=>({...costs})};
+  return {run,writer,abandon,retire,settle,publish,promote,demand,acquire,stats:()=>({...costs})};
 }

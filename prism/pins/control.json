@@ -1,0 +1,58 @@
+{
+  "revision": "4a98d27f3cf6757e644cdd943d313389520e2fac",
+  "graph": {
+    "action": "create",
+    "initialCredits": 4,
+    "steps": [
+      {
+        "id": "history",
+        "payloadKappa": "blake3:a41099ae3bf8fdd5dfcb51e783e0b10c3e1f6c48b16cebd12460f55976d7b8f5",
+        "requires": []
+      },
+      {
+        "id": "incidence",
+        "payloadKappa": "blake3:2a292deb858a5b938d3889b9ff271861aa2d8dbdd743a6df13c8bcd4fb2bd9fb",
+        "requires": [
+          "history"
+        ]
+      },
+      {
+        "id": "leases",
+        "payloadKappa": "blake3:7fa14aed160ac8c664a16d78579a8cafc95f4c7b61d06fdaecaae0f813e17739",
+        "requires": [
+          "incidence"
+        ]
+      },
+      {
+        "id": "lifecycle",
+        "payloadKappa": "blake3:0d554e98121a690e7cc5c036371f21ec4c08f51580e78c37497a0336a2f82e26",
+        "requires": [
+          "leases"
+        ]
+      },
+      {
+        "id": "withdrawal",
+        "payloadKappa": "blake3:b59c252b6130d26597a08983a045e585debab7f2f1eea5a6f77df526ea0872f0",
+        "requires": [
+          "leases"
+        ]
+      },
+      {
+        "id": "orders",
+        "payloadKappa": "blake3:befae0b95f471430bdce6c43375e910f9079308ec6e94adf8cf351b8f11a7f30",
+        "requires": [
+          "leases"
+        ]
+      },
+      {
+        "id": "delivery",
+        "payloadKappa": "blake3:c78dce4d0bea15d4169898e2886e6e568155fce76b93d962e16a4e756eb763a6",
+        "requires": [
+          "lifecycle",
+          "orders",
+          "withdrawal"
+        ]
+      }
+    ]
+  }
+}

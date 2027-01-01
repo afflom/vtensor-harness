@@ -8,7 +8,7 @@ import {identity} from '../../src/prism/intent.mjs';
 import {worker} from '../demand/outcomes.mjs';
 import {deployed} from '../equations/verify.mjs';
 import reference from '../../prism/verification.json' with {type:'json'};
-import release from '../../prism/segments/lifecycle.json' with {type:'json'};
+import {baseline as release} from './control.mjs';
 import {fields} from './telemetry.mjs';
 import {lower} from './site.mjs';
 const url=new URL('../probe-browser.mjs?indexed',import.meta.url);
@@ -55,7 +55,7 @@ for(const build of [candidate,control,control,candidate]){
   const {sourceBytes,localMicros,hashMicros,leafReads,transportPeakBytes,verificationBytes,
     rowProofBytes,rowProofHits,rowProofGroups,rowProofReads}=receipt.costs;
   const {readyMs,verifyMs,verifiedBytes,loaderBytes}=output;
-  const pins=build===candidate?Object.fromEntries(Object.values(fields).map(k=>[k,receipt.costs[k]])):undefined;
+  const pins=Object.fromEntries(Object.values(fields).map(k=>[k,receipt.costs[k]]));
   console.log(JSON.stringify({pins,worker:worker(build),binding:identity(inputs),workers:output.activation.workers,wallMs,elapsedMs,
     readyMs,verifyMs,verifiedBytes,loaderBytes,usage:receipt.usage,sourceBytes,localMicros,hashMicros,leafReads,
     transportPeakBytes,verificationBytes,rowProofBytes,rowProofHits,rowProofGroups,rowProofReads,scores}));

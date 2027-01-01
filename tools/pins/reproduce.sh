@@ -15,6 +15,17 @@ for build in control candidate; do
   done
   node tools/segments/telemetry.mjs "$work/$build"
 done
+# Bind the control with the compiler and owner that actually shipped.
+(
+  snapshot=$(mktemp -d)
+  trap 'rm -rf -- "$snapshot"' EXIT
+  revision=$(jq -er .revision prism/pins/control.json)
+  git archive "$revision" src tools prism native decoder pages package.json | tar -x -C "$snapshot"
+  cp -a "$PWD/node_modules" "$snapshot/node_modules"
+  cd "$snapshot"
+  node tools/pins/site.mjs "$work/control"
+  node tools/pins/telemetry.mjs "$work/control"
+)
 node tools/pins/site.mjs "$work/candidate"
 node tools/pins/telemetry.mjs "$work/candidate"
 node tools/pins/suite.mjs "$work/candidate" "$work/results/lifecycle.json"

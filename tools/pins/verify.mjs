@@ -9,6 +9,7 @@ import {publishedWorker} from '../worker-identity.mjs';
 import {deployed} from '../equations/verify.mjs';
 import {lower} from './site.mjs';
 import {fields} from './telemetry.mjs';
+import {baseline,priorSeal} from './control.mjs';
 import {program} from './program.mjs';
 import {verifySample,verifyPins} from './sample.mjs';
 import {hash,bundle} from './lower.mjs';
@@ -17,7 +18,7 @@ import authority from '../../prism/segments/equivalence.json' with {type:'json'}
 
 const read=(dir,key)=>JSON.parse(readFileSync(join(dir,key+'.json')));
 export function validate(pairs,browser){
-  const order=[browser,parent,parent,browser];
+  const order=[browser,baseline,baseline,browser];
   assert.equal(pairs.length,order.length);
   for(const [i,p] of pairs.entries()){
     const source=order[i];
@@ -30,14 +31,11 @@ export function validate(pairs,browser){
     for(const key of ['readyMs','elapsedMs','verifyMs','wallMs','sourceBytes','leafReads'])
       assert(Number.isFinite(p[key])&&p[key]>0,key);
     assert(p.verifyMs<=p.readyMs&&p.readyMs+p.elapsedMs<=p.wallMs);
-    const candidate=source===browser;
-    assert.equal(p.verificationBytes,pairs[1].verificationBytes+(candidate?browser.binding.operand.memory:0));
-    if(!candidate)assert.equal(p.pins,undefined);
-    else{
-      verifyPins(p.pins);
-      for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
-        assert.equal(p.pins[key],browser.runs.prefill.pins[key]);
-    }
+    assert.equal(p.verificationBytes-pairs[1].verificationBytes,
+      source.binding.operand.memory-baseline.binding.operand.memory);
+    verifyPins(p.pins);
+    for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
+      assert.equal(p.pins[key],source.runs.prefill.pins[key]);
   }
 }
 export async function plan(dir,live=false){
@@ -69,7 +67,7 @@ export async function plan(dir,live=false){
     assert.equal(scripts.length,1);
     const [script]=scripts;
     for(const term of ['Missing verified row binding','Indexed row identity mismatch',
-      'Invalid browser operand lease',binding.operand.record.key,binding.operand.record.wasm,...Object.keys(fields)])
+      'Invalid browser operand lease','Descriptor overlaps provider lease','transferToFixedLength',binding.operand.record.key,binding.operand.record.wasm,...Object.keys(fields)])
       assert(script.includes(term),term);
     // Recover the exact worker string. Both the new prelude and every
     // retained byte of the original worker body have independent witnesses.
@@ -89,9 +87,10 @@ export async function plan(dir,live=false){
   }
   const prior=add('history',await history('prism/segments'),['tools/pins/history.mjs',
     'prism/pins/predecessor.json','tools/segments/verify.mjs','tools/equations/browser.mjs']);
-  const guest=add('incidence',binding.operand.record,['prism/obligations/equations.json',
+  const control=add('control',priorSeal,['tools/pins/control.mjs','prism/pins/control.json'],prior);
+  const guest=add('incidence',binding.operand,['prism/obligations/equations.json',
     'prism/obligations/compile.mjs','prism/obligations/instance.mjs','tools/build-obligations.mjs',
-    'tools/pins/program.mjs'],prior);
+    'prism/obligations/demand.mjs','tools/pins/program.mjs'],control);
   const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs',
     'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest);
   const inference=add('lifecycle',browser,['tools/pins/sample.mjs','tools/pins/suite.mjs'],owner);

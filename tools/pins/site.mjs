@@ -27,7 +27,7 @@ export async function lower(){
       return { ...after, ...memory, transportPeakBytes,`);
   compiled[file]=code;
   const modules={...binding.modules,[file]:identity(code)};
-  return {compiled,...binding,modules,operand:{record,memory,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
+  return {compiled,...binding,modules,operand:{record,memory,region:artifact.region,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
 }
 if(import.meta.main){
   const root=resolve(process.argv[2]);
