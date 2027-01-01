@@ -32,12 +32,12 @@ export async function lower(){
   const {compiled,binding}=await compile();
   return {compiled,...binding};
 }
-if(import.meta.main){
-  const root=process.argv[2],pin=join(root,'pins.json');
+export async function install(root,previous,compile,prior){
+  const pin=join(root,'pins.json');
   assert.deepEqual(JSON.parse(readFileSync(pin)),{proof:previous.worker,binding:previous.binding});
   const {compiled,binding,telemetry,next}=await compile();
   const file=join(root,'esm/index.js');
-  const {proof,output}=bind(readFileSync(file,'utf8'),await bundle(program()),next);
+  const {proof,output}=bind(readFileSync(file,'utf8'),await prior(),next,previous);
   for(const tree of ['overlay','.build/ui/apps/chat']){
     const dst=join(root,'examples/main',tree,'src/lib/wllama');
     for(const [name,text] of [['weight-reader',compiled['weight-reader']],['telemetry',telemetry]]){
@@ -50,3 +50,4 @@ if(import.meta.main){
   writeFileSync(pin,JSON.stringify({proof,binding}));
   console.log(proof);
 }
+if(import.meta.main)await install(process.argv[2],previous,compile,()=>bundle(program()));

@@ -126,15 +126,17 @@ function specialize(name,text){
   }
   return text;
 }
-export async function prelude(format='iife'){
+export async function prelude(format='iife',extend){
   const artifact=program();
   const lane=(await build({stdin:{contents:specialize('lane.mjs',readFileSync('tools/pins/lane.mjs','utf8')),
     resolveDir:resolve('tools/pins')},bundle:true,minify:true,write:false})).outputFiles[0].text;
   const edits={};
   const plugins=[{name:'route',setup(b){
+    extend?.modules(b);
     b.onLoad({filter:/\/(src\/prism\/(gather|residency|placement|cells|executable)|tools\/pins\/(lanes|resolve))\.mjs$/},({path})=>{
       const name=basename(path);
-      const contents=specialize(name,path.includes('/tools/pins/')?readFileSync(path,'utf8'):transform(path,artifact,lane));
+      let contents=specialize(name,path.includes('/tools/pins/')?readFileSync(path,'utf8'):transform(path,artifact,lane));
+      if(extend)contents=extend.lower(name,contents);
       edits[name]=identity(contents);
       return {contents,loader:'js'};
     });
@@ -144,14 +146,14 @@ export async function prelude(format='iife'){
   assert.deepEqual(Object.keys(edits).sort(),['cells','executable','gather','lanes','placement','residency','resolve'].map(k=>k+'.mjs'));
   return result.outputFiles[0].text;
 }
-export function bind(module,prior,next){
+export function bind(module,prior,next,baseline=previous){
   const marker=/^var LLAMA_CPP_WORKER_CODE = (.+);$/m;
   const previousWorker=JSON.parse(module.match(marker)[1]);
-  assert.equal(hash(module),previous.worker.moduleSha256);
-  assert.equal(hash(previousWorker),previous.worker.workerSha256);
-  assert.equal(hash(prior),previous.binding.operand.prelude);
+  assert.equal(hash(module),baseline.worker.moduleSha256);
+  assert.equal(hash(previousWorker),baseline.worker.workerSha256);
+  assert.equal(hash(prior),baseline.binding.operand.prelude);
   assert(previousWorker.startsWith(prior));
   const worker=next+previousWorker.slice(prior.length);
   const output=module.replace(marker,()=> 'var LLAMA_CPP_WORKER_CODE = '+JSON.stringify(worker)+';');
-  return {output,proof:{...previous.worker,moduleSha256:hash(output),workerSha256:hash(worker)}};
+  return {output,proof:{...baseline.worker,moduleSha256:hash(output),workerSha256:hash(worker)}};
 }

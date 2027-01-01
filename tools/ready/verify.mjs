@@ -1,3 +1,4 @@
+import {predecessor} from '../joins/history.mjs';
 import {costEvidence} from './decision.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,17 +19,11 @@ import {verifyPins} from '../pins/sample.mjs';
 import parent from '../../prism/loader/lifecycle.json' with {type:'json'};
 import authority from '../../prism/loader/equivalence.json' with {type:'json'};
 const read=(dir,name)=>JSON.parse(readFileSync(join(dir,name+'.json')));
-export async function plan(dir,live=false){
-  const {compiled,...binding}=await lower();
-  const sample=read(dir,'lifecycle');
-  verifySample(sample);
-  const control=read(dir,'control');
-  verifyPrevious(control);
-  assert.deepEqual(control.worker,parent.worker);
-  for(const [name,run] of Object.entries(control.runs))assert.equal(run.operands,sample.runs[name].operands);
-  assert.deepEqual(sample.binding,binding);
-  const pairs=read(dir,'pairs'),cost=compare(pairs,sample);
-  const isolated=read(dir,"isolated"),experiments=costEvidence(pairs,isolated);
+export function embeddedWorker(scripts){
+    const [match]=scripts.flatMap(s=>[...s.matchAll(/`(var PrismFrame=(?:[^\\`]|\\[\s\S])*)`/g)]);
+    return match[1].replace(/\\([\s\S])/g,'$1');
+}
+export async function verifyDelivery(dir,live,sample,compiled,binding,prelude,predecessorCode,parent,markers=[]){
   const stream=read(dir,'stream');
   const {chat_template_kwargs,...request}=read('prism','fresh-request');
   assert.equal(stream.request,identity(request));
@@ -59,19 +54,34 @@ export async function plan(dir,live=false){
         'Missing verified row binding','Unbound expert dictionary','Unbound fixed frame directory',
         'Invalid transport capacity','Unbound verification destination',...Object.keys(binding.operand.telemetry.fields)])
       assert(scripts.some(s=>s.includes(marker)),marker);
+    for(const marker of markers)assert(scripts.some(s=>s.includes(marker)),marker);
     const catalog=read('prism/loader','catalog');
     for(const marker of [catalog.seal,catalog.encoded])
       assert(compiled['weight-reader'].includes(marker)&&scripts.some(s=>s.includes(marker)));
-    const [match]=scripts.flatMap(s=>[...s.matchAll(/`(var PrismFrame=(?:[^\\`]|\\[\s\S])*)`/g)]);
-    const worker=match[1].replace(/\\([\s\S])/g,'$1');
+    const worker=embeddedWorker(scripts);
     const prefix=await prelude();
     assert(worker.startsWith(prefix));
     assert.equal(hash(worker),sample.worker.workerSha256);
-    assert.equal(hash(await bundle(program())+worker.slice(prefix.length)),parent.worker.workerSha256);
+    assert.equal(hash(await predecessorCode()+worker.slice(prefix.length)),parent.worker.workerSha256);
   }
+  return {stream,withdrawal,site};
+}
+export async function plan(dir,live=false){
+  const {compiled,...binding}=await lower();
+  const sample=read(dir,'lifecycle');
+  verifySample(sample);
+  const control=read(dir,'control');
+  verifyPrevious(control);
+  assert.deepEqual(control.worker,parent.worker);
+  for(const [name,run] of Object.entries(control.runs))assert.equal(run.operands,sample.runs[name].operands);
+  assert.deepEqual(sample.binding,binding);
+  const pairs=read(dir,'pairs'),cost=compare(pairs,sample);
+  const isolated=read(dir,"isolated"),experiments=costEvidence(pairs,isolated);
+  const {stream,withdrawal,site}=await verifyDelivery(dir,live,sample,compiled,binding,
+    prelude,()=>bundle(program()),parent);
   const steps=[];
   function add(id,value,files,...requires){
-    const inputs=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=files.map(path=>[path,predecessor(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }

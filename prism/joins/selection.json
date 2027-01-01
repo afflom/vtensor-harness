@@ -1,0 +1,37 @@
+{
+  "promote": true,
+  "regressions": [],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 20693.96749997139,
+      "candidate": 20074.117500007153
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 31821.046211,
+      "candidate": 31554.306163500005
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 31310.219999969006,
+      "candidate": 27437.165000021458
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 40722.7166,
+      "candidate": 36795.57771849999
+    }
+  ],
+  "control": "8484cd719c4265ea408478ed5e864a3caf1c621cff8d92b91eaddbdd4b32845b",
+  "candidate": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "selected": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192"
+}

@@ -1,0 +1,46 @@
+{
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 12623.487500011921,
+      "candidate": 11511.505000054836
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 20858.059732250003,
+      "candidate": 20046.3681115
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 24208.554999947548,
+      "candidate": 29464.73250001669
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 32838.214454999994,
+      "candidate": 38476.836886499994
+    }
+  ],
+  "control": "8484cd719c4265ea408478ed5e864a3caf1c621cff8d92b91eaddbdd4b32845b",
+  "candidate": "ab312b0c4184cb964552fcefa030eea6a2fc7bc705ea9d169df3cc00f81174b3",
+  "selected": "8484cd719c4265ea408478ed5e864a3caf1c621cff8d92b91eaddbdd4b32845b"
+}
