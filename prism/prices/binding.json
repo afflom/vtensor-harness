@@ -1,0 +1,154 @@
+{
+  "plan": {
+    "key": "blake3:2d374e95826cde00a61d3625d097b7dde4333a93812e4af7ac3f62219b935f06",
+    "shape": [
+      "type",
+      "n",
+      "stride",
+      "row_bytes",
+      "rows",
+      "xstride",
+      "count",
+      "pitch"
+    ],
+    "programs": [
+      "direct",
+      "lookup",
+      "compact"
+    ],
+    "incumbent": "direct",
+    "rank": [
+      "true",
+      "false"
+    ],
+    "manifest": {
+      "intent": "blake3:558c93561263a74fdf79907f1f21cb24f683e9efbf87dc3cbcaa9078c3710baa",
+      "steps": [
+        {
+          "key": "blake3:d038ffafd5237b7c371b55d2b1210cba91c9c153cc812d201788776ad514ba22",
+          "after": null,
+          "operation": "direct",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            2
+          ],
+          "indices": [
+            0
+          ]
+        },
+        {
+          "key": "blake3:db7c52af1fca1f8b50532c45f5f12371158f6d9fc51946a8de9e8a0723e2d0c3",
+          "after": null,
+          "operation": "lookup",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            3
+          ],
+          "indices": [
+            0
+          ]
+        },
+        {
+          "key": "blake3:7e278695021a326d15af989b4b685cc05ce38cd79507600e281c909b75672bfc",
+          "after": null,
+          "operation": "compact",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            4
+          ],
+          "indices": [
+            0
+          ]
+        }
+      ],
+      "outputs": [
+        2,
+        3,
+        4,
+        4,
+        3,
+        2
+      ],
+      "lifetimes": [
+        [
+          {
+            "step": 0,
+            "index": 0
+          },
+          {
+            "step": 1,
+            "index": 0
+          },
+          {
+            "step": 2,
+            "index": 0
+          }
+        ],
+        [
+          {
+            "step": 0,
+            "index": 1
+          },
+          {
+            "step": 1,
+            "index": 1
+          },
+          {
+            "step": 2,
+            "index": 1
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 0
+          },
+          {
+            "step": 3,
+            "index": 5
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 1
+          },
+          {
+            "step": 3,
+            "index": 4
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 2
+          },
+          {
+            "step": 3,
+            "index": 3
+          }
+        ]
+      ]
+    }
+  },
+  "names": [
+    "bindings",
+    "publishes",
+    "admissionMicros",
+    "pending",
+    "direct",
+    "lookup",
+    "compact"
+  ],
+  "source": "blake3:dd3ddf475d716325c9944d977b0825a1fcfb2bfc028dd48a91a76037ca44c0c8",
+  "target": "blake3:b85acf711ad7e873c4296c9f73ba7df78d4c4f7823c14b02ea6295ea4eb79d1d"
+}

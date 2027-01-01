@@ -1,0 +1,42 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "85ab0b7ba938b966a0ca44ace25f5028f109efef56282bac11a78cc4761fdec6",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 11760.344999969006,
+      "candidate": 11561.04500001669
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 19655.5302105,
+      "candidate": 19701.054934000003
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 25545.072499990463,
+      "candidate": 24332.239999949932
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 33909.1259585,
+      "candidate": 33245.148101499995
+    }
+  ],
+  "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0"
+}
