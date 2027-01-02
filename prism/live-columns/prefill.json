@@ -1,0 +1,97 @@
+{
+  "arm": "control",
+  "task": "prefill",
+  "counters": {
+    "proofLanes": 7,
+    "concurrentProofJobs": 8898,
+    "demandProofJobs": 833,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 11731,
+    "operandDrains": 11731,
+    "routeMacs": 47135588352,
+    "routeCoefficients": 11604590592,
+    "transportColumns": 44952,
+    "transportWaitMicros": 3973325,
+    "transportLeadMicros": 7350710,
+    "operandPlaceMicros": 1389412,
+    "operandEarlyBytes": 4702642176,
+    "proofJobs": 11067,
+    "poolCapacityBytes": 1373057072,
+    "poolPeakBytes": 1368854192,
+    "hashMicros": 6942090,
+    "waitMicros": 2459795
+  },
+  "volume": true,
+  "binding": "blake3:c352a525fb7f3904de8d05011b27ee0d78e70ab1a06219049bdd9f52229d721b",
+  "before": {
+    "load": [
+      7.49,
+      8.5,
+      11.9
+    ],
+    "freeBytes": 17620058112
+  },
+  "after": {
+    "load": [
+      8.2,
+      8.59,
+      11.75
+    ],
+    "freeBytes": 19743514624
+  },
+  "wallMs": 51506.056397,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 4276.725000023842,
+  "verifyMs": 2664.179999947548,
+  "loadMs": 6985.475000023842,
+  "readyMs": 14083.894999980927,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 22839.884999990463,
+  "workers": 12,
+  "usage": {
+    "prompt": 48,
+    "cached": 0,
+    "prefill": 48,
+    "generated": 1,
+    "remaining": 0
+  },
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ]
+  ],
+  "sourceBytes": 4743311484,
+  "runtimePeakBytes": 2921844688,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 11067,
+  "unconfirmed": 0
+}
