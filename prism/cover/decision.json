@@ -1,0 +1,522 @@
+{
+  "independent": {
+    "observations": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 2,
+        "control": 15338.305000066757,
+        "candidate": 14925.370000004768
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 44841.1867605,
+        "candidate": 47697.4634345
+      },
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 2,
+        "control": 7433.077499985695,
+        "candidate": 11990.495000004768
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 36626.443082,
+        "candidate": 41860.620439499995
+      }
+    ],
+    "prices": {
+      "volume": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 2,
+            "ms": 89682.373521
+          },
+          "lookup": {
+            "count": 2,
+            "ms": 63526.60500001907
+          },
+          "build": {
+            "count": 2,
+            "ms": 29850.740000009537
+          },
+          "bind": {
+            "count": 2,
+            "ms": 2017.5818689713924
+          }
+        },
+        "less": false
+      },
+      "shards": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 2,
+            "ms": 73252.886164
+          },
+          "lookup": {
+            "count": 2,
+            "ms": 57436.51999998093
+          },
+          "build": {
+            "count": 2,
+            "ms": 23980.990000009537
+          },
+          "bind": {
+            "count": 2,
+            "ms": 2303.730879009534
+          }
+        },
+        "less": false
+      }
+    },
+    "account": {
+      "volume": {
+        "control": {
+          "verifyMs": 2917.332500040531,
+          "loadMs": 7737.985000014305,
+          "elapsedMs": 28576.899999916553,
+          "runtimePeakBytes": 2921844736,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342784
+        },
+        "candidate": {
+          "verifyMs": 1009.5800000429153,
+          "loadMs": 8393.677500009537,
+          "elapsedMs": 31763.302500009537,
+          "runtimePeakBytes": 2921844748,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342864
+        }
+      },
+      "shards": {
+        "control": {
+          "verifyMs": 1081.1949999332428,
+          "loadMs": 5974.202499985695,
+          "elapsedMs": 27987.102499961853,
+          "runtimePeakBytes": 2921844768,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342784
+        },
+        "candidate": {
+          "verifyMs": 191.5100000500679,
+          "loadMs": 11091.622500002384,
+          "elapsedMs": 28718.259999990463,
+          "runtimePeakBytes": 2921844700,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342864
+        }
+      }
+    }
+  },
+  "pooled": {
+    "observations": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 4,
+        "control": 14265.832500040531,
+        "candidate": 14486.307499974966
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 40316.996647,
+        "candidate": 42852.5147515
+      },
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 4,
+        "control": 11917.303749978542,
+        "candidate": 10631.503749996424
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 41181.5580445,
+        "candidate": 40218.98509825
+      }
+    ],
+    "prices": {
+      "volume": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 4,
+            "ms": 161267.986588
+          },
+          "lookup": {
+            "count": 4,
+            "ms": 109590.49000000954
+          },
+          "build": {
+            "count": 4,
+            "ms": 57945.229999899864
+          },
+          "bind": {
+            "count": 4,
+            "ms": 3874.339006090602
+          }
+        },
+        "less": false
+      },
+      "shards": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 4,
+            "ms": 164726.232178
+          },
+          "lookup": {
+            "count": 4,
+            "ms": 114032.15499985218
+          },
+          "build": {
+            "count": 4,
+            "ms": 42526.014999985695
+          },
+          "bind": {
+            "count": 4,
+            "ms": 4317.770393162122
+          }
+        },
+        "less": true
+      }
+    },
+    "account": {
+      "volume": {
+        "control": {
+          "verifyMs": 2792.016249984503,
+          "loadMs": 7013.8550000190735,
+          "elapsedMs": 25171.929999947548,
+          "runtimePeakBytes": 2921844724,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342784
+        },
+        "candidate": {
+          "verifyMs": 897.4587500095367,
+          "loadMs": 8003.867500007153,
+          "elapsedMs": 27397.622500002384,
+          "runtimePeakBytes": 2921844748,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342864
+        }
+      },
+      "shards": {
+        "control": {
+          "verifyMs": 1669.2649999856949,
+          "loadMs": 9491.39249998331,
+          "elapsedMs": 28001.777500003576,
+          "runtimePeakBytes": 2921844748,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342784
+        },
+        "candidate": {
+          "verifyMs": 152.0112500190735,
+          "loadMs": 9901.178749978542,
+          "elapsedMs": 28508.038749963045,
+          "runtimePeakBytes": 2921844698,
+          "transportPeakBytes": 3604480,
+          "verificationBytes": 7342864
+        }
+      }
+    }
+  },
+  "gate": {
+    "eligible": false,
+    "missing": [
+      [
+        "independent",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "independent",
+        "shards",
+        "readyMs"
+      ],
+      [
+        "independent",
+        "shards",
+        "wallMs"
+      ],
+      [
+        "combined",
+        "volume",
+        "readyMs"
+      ],
+      [
+        "combined",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "volume-without-0",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "volume-without-1",
+        "volume",
+        "readyMs"
+      ],
+      [
+        "volume-without-1",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "volume-without-1",
+        "improvement"
+      ],
+      [
+        "volume-without-2",
+        "volume",
+        "readyMs"
+      ],
+      [
+        "volume-without-2",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "volume-without-2",
+        "improvement"
+      ],
+      [
+        "volume-without-3",
+        "volume",
+        "readyMs"
+      ],
+      [
+        "volume-without-3",
+        "volume",
+        "wallMs"
+      ],
+      [
+        "volume-without-3",
+        "improvement"
+      ],
+      [
+        "shards-without-0",
+        "shards",
+        "readyMs"
+      ],
+      [
+        "shards-without-0",
+        "shards",
+        "wallMs"
+      ],
+      [
+        "shards-without-0",
+        "improvement"
+      ],
+      [
+        "shards-without-1",
+        "shards",
+        "wallMs"
+      ]
+    ],
+    "program": "blake3:c3bb26096517ab85a2e65c8a491ca434058ba616ea8595b2df6cd999f56978f3",
+    "evaluated": 45
+  },
+  "checks": {
+    "independent": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 2,
+        "control": 15338.305000066757,
+        "candidate": 14925.370000004768
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 44841.1867605,
+        "candidate": 47697.4634345
+      },
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 2,
+        "control": 7433.077499985695,
+        "candidate": 11990.495000004768
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 36626.443082,
+        "candidate": 41860.620439499995
+      }
+    ],
+    "combined": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 4,
+        "control": 14265.832500040531,
+        "candidate": 14486.307499974966
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 40316.996647,
+        "candidate": 42852.5147515
+      },
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 4,
+        "control": 11917.303749978542,
+        "candidate": 10631.503749996424
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 41181.5580445,
+        "candidate": 40218.98509825
+      }
+    ],
+    "volume-without-0": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 15133.293333411217,
+        "candidate": 14576.471666653952
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 42247.658634666666,
+        "candidate": 45352.523858666675
+      }
+    ],
+    "volume-without-1": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 14113.353333353996,
+        "candidate": 14688.851666649183
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 41402.46140166667,
+        "candidate": 43582.471433000006
+      }
+    ],
+    "volume-without-2": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 14512.933333357176,
+        "candidate": 14738.188333272934
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 41088.548936,
+        "candidate": 43982.441599666665
+      }
+    ],
+    "volume-without-3": [
+      {
+        "workload": "volume",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 13303.750000039736,
+        "candidate": 13941.718333323797
+      },
+      {
+        "workload": "volume",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 36529.31761566667,
+        "candidate": 38492.62211466667
+      }
+    ],
+    "shards-without-0": [
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 7875.946666638057,
+        "candidate": 11323.388333320618
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 38179.14648466667,
+        "candidate": 39587.841987
+      }
+    ],
+    "shards-without-1": [
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 12969.17666665713,
+        "candidate": 10845.61333334446
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 41147.226296,
+        "candidate": 41944.55177033334
+      }
+    ],
+    "shards-without-2": [
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 13389.318333307901,
+        "candidate": 8832.58000000318
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 42566.62546,
+        "candidate": 37346.66299933334
+      }
+    ],
+    "shards-without-3": [
+      {
+        "workload": "shards",
+        "clock": "readyMs",
+        "pairs": 3,
+        "control": 13434.773333311081,
+        "candidate": 11524.433333317438
+      },
+      {
+        "workload": "shards",
+        "clock": "wallMs",
+        "pairs": 3,
+        "control": 42833.23393733334,
+        "candidate": 41996.88363633333
+      }
+    ]
+  }
+}

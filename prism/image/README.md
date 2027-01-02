@@ -1,6 +1,6 @@
 # Prism browser image
 
-The local package runs the released chat UI and numerical worker against the same immutable operand file used by the ARM64 build. It uses the [sealed placement relation](../volume/README.md). No model URL is fetched. The normal hosted Pages application still has its original acquisition path.
+The local package runs the released chat UI and numerical worker against the same immutable operand file used by the ARM64 build. It uses the [sealed placement relation](../volume/README.md). No model URL is fetched. The [Pages application](../package-source/README.md) also accepts the same local package through **Open Prism folder**.
 
 ## Run the local package
 
@@ -23,6 +23,20 @@ node tools/image/verify.mjs prism/image
 The destination must be new and on the volume filesystem. The builder creates a hard link to the volume, verifies the emitted worker and WASM, and streams all logical ranges in original shard order through SHA-256. Keep the linked volume immutable. Editing either name edits the shared file. Copying the package to a different device requires transferring the full image. A hard link does not constitute an independent backup.
 
 The original checkpoints are unnecessary at runtime once the verified package exists. Keep the model data until independent recovery and any other consumers have been accounted for. No input checkpoint is deleted by this tooling.
+
+## Verify a package after a transfer
+
+Run this read-only check from a trusted checkout of the matching release.
+
+```sh
+node tools/image/check.mjs "$PACKAGE"
+```
+
+The [checker](../../tools/image/check.mjs) needs only `prism.img`, `site/catalog.json` and `site/headers.bin`. It authenticates the directory and headers against release data and streams every logical checkpoint byte in source order through the same verifier used by the packager. It ignores any certificate in the folder. Exit status zero means both reconstructed sizes and SHA-256 digests match. The report separates logical checkpoint bytes from the total lengths of the three supplied files. Hard links can share the same physical storage.
+
+Run this check separately from chat startup. It reads the entire model, creates no reconstructed files and never deletes the originals. It verifies model recovery only. It does not certify the bundled web app, ARM boot code, unrelated image regions or the existence of an independent backup.
+
+See [verification during delivery](../cover/README.md) for the browser performance experiment.
 
 ## Accounting
 
