@@ -1,0 +1,55 @@
+{
+  "relation": {
+    "bits": 128,
+    "bytes": 16,
+    "words": 8,
+    "sums": 4,
+    "order": [
+      0,
+      8,
+      1,
+      9,
+      2,
+      10,
+      3,
+      11,
+      4,
+      12,
+      5,
+      13,
+      6,
+      14,
+      7,
+      15
+    ]
+  },
+  "families": [
+    {
+      "name": "prism_q4_k",
+      "encoding": "AffineFour"
+    },
+    {
+      "name": "prism_q5_k",
+      "encoding": "AffineFive"
+    },
+    {
+      "name": "prism_q6_k",
+      "encoding": "SignedSix"
+    }
+  ],
+  "shared": "blake3:ef7f7bf27d1690e8fea02d163fbac8eee8b187a91b06d3b62dd1e7dd6e9af148",
+  "linear": "blake3:149301ca15c06bd28cd72c21ba5570e0b4fa9ec8237035e2cb2b4a5c22a6128c",
+  "predicate": {
+    "lines": [
+      "let s1=columns.len() == 1;"
+    ],
+    "outputs": [
+      "s1"
+    ]
+  },
+  "before": "blake3:d3a6d493cc81415894d99626e98094909427c7aacbcf39ba6fb46de220b1a9b3",
+  "after": "blake3:87f767ad21972ba7f19add3781b8ba8499de7e5d539f0555e2653bee59321b16",
+  "rows": "blake3:0646df2c658b651498c233086340dba73da458807c0af65a85e78ea894ed58cb",
+  "result": "blake3:0646df2c658b651498c233086340dba73da458807c0af65a85e78ea894ed58cb",
+  "lib": "blake3:506303fb9e7f54afc3ef948005efb71c9e7e1f5cdd0cfb35119db86bd87d3846"
+}

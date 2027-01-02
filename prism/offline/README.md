@@ -44,6 +44,19 @@ The build uses the existing [decoder layout](../../bare-metal/context/system/pla
 
 The build reads the completed package back in logical shard order and verifies both digests. Allow space for the complete image, metadata and app in addition to the sources during conversion. The destination must be new. Failed conversions clean up their own output. No source is deleted.
 
+## Export an independent browser bundle
+
+Use this to ship a model that is already installed, including one backed by a shared bare-metal volume. Supply the existing **model** folder and a new bundle path on the receiving volume. Run from the trusted checkout with its Node dependencies.
+
+```sh
+node tools/image/transfer.mjs "$EXISTING_PACKAGE" "$NEW_BUNDLE"
+node tools/image/check-bundle.mjs "$NEW_BUNDLE"
+```
+
+The [exporter](../../tools/image/transfer.mjs) authenticates the catalog and headers, orders every disclosed range by physical address and checks exact coverage. It copies the contiguous operand range once into a new file on the destination filesystem. Offsets stay unchanged. Regions outside the browser grant read as zero. It verifies both original shard digests from the destination before attaching the app. No model server, local GGUF files, intermediate archive or source launcher is involved. Keep the source stable during transfer.
+
+Allow room for the image, metadata and application. The [full-size plan](../coefficient-stream/extent.json) covers 18,532,219,392 operand bytes. The image retains its logical length of 18,551,603,200 bytes. Filesystem allocation depends on sparse file support. The [tests](../../test/browser-transfer-image.test.mjs) check independent recovery after removing the fixture source, offsets beyond 4 GiB, corrupt inputs and exclusion of unrelated volume data. The [offline run](../coefficient-stream/local.json) used the existing full-size bundle.
+
 ## Reuse an installed Prism image
 
 If an existing browser package already contains the three model files, run the following on the same filesystem.
