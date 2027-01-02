@@ -1,3 +1,4 @@
+import {source,measurementSite} from '../package-source/history.mjs';
 import {edge} from './lineage.mjs';
 // Bind the selected arithmetic image to the established host contract.
 // Historical workers and their verification inputs retain their addresses.
@@ -43,12 +44,18 @@ export async function plan(dir,live=false){
   execFileSync(process.execPath,['tools/linear-use/lifecycle.mjs','replay',join(dir,'lifecycle.json')]);
   const {binding,compiled}=await compile(pass);
   assert.deepEqual(sample.binding,binding);
-  const {stream,withdrawal,site}=await verifyDelivery(dir,live,sample,compiled,binding,
+  const {stream,withdrawal,site}=await verifyDelivery(dir,false,sample,compiled,binding,
     pass.prelude,pass.prelude,parent,['Unbound transport receipt','Unbound proof result']);
   for(const key of ['usage','text','request'])assert.deepEqual(stream[key],read('prism/settle','stream')[key]);
+  if(live){
+    assert.deepEqual(measurementSite(),site);
+    const next=await verifyDelivery('prism/package-source',true,sample,compiled,binding,
+      pass.prelude,pass.prelude,parent,['Unbound transport receipt','Unbound proof result']);
+    for(const key of ['usage','text','request'])assert.deepEqual(next.stream[key],stream[key]);
+  }
   const steps=[];
   function add(id,requires,value,files){
-    const inputs=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=files.map(path=>[path,source(path)]);
     steps.push({id,requires,payloadKappa:identity({value,inputs})});
   }
   add('selection',[],{seal,decision},['tools/linear-use/verify.mjs','prism/linear-use/equivalence.json']);

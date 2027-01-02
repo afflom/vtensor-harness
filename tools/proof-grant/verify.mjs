@@ -1,3 +1,4 @@
+import {source,measurementSite} from '../package-source/history.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -24,7 +25,7 @@ export function sourceDigest(){
     'test/browser-proof-grant.test.mjs','test/browser-proof-grant-receipt.test.mjs',
     ...['prices.mjs','confirm.mjs','confirm.sh','lower.mjs','measure.sh','observe.mjs','qualify.sh','report.mjs',
         'site.mjs','suite.mjs','trial.mjs','verify.mjs'].map(name=>'tools/proof-grant/'+name)
-  ].map(path=>[path,identity(readFileSync(path,'utf8'))]);
+  ].map(path=>[path,source(path)]);
   return identity({sources,program:pass.derive(),checks:witness(),dispatch:pass.dispatch(),
     owner:pass.laneProgram('lanes.mjs'),service:pass.laneProgram('lane.mjs')});
 }
@@ -54,7 +55,7 @@ export function publicVerify(dir){
   for(const [id,digest] of Object.entries({source:sourceDigest(),...contract(pass.derive())}))
     assert.equal(graph.steps.find(s=>s.id===id).payloadKappa,digest);
   assert.equal(graph.steps.find(s=>s.id==='fresh').payloadKappa,confirmSeal(dir));
-  assert.equal(graph.steps.find(s=>s.id==='delivery').payloadKappa,delivery(current(),read('prism','worker'),read(dir,'prices')));
+  assert.equal(graph.steps.find(s=>s.id==='delivery').payloadKappa,delivery(measurementSite(),read('prism','worker'),read(dir,'prices')));
   return check(graph,read(dir,'equivalence'));
 }
 export async function plan(dir,live=false){

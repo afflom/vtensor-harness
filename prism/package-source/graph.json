@@ -1,0 +1,69 @@
+{
+  "action": "create",
+  "initialCredits": 4,
+  "steps": [
+    {
+      "id": "volume",
+      "requires": [],
+      "payloadKappa": "blake3:4a6d0c5926f87cf87283a6bfb253ea86c7d7df86be2218060e3d15d69616ed77"
+    },
+    {
+      "id": "continuity",
+      "requires": [],
+      "payloadKappa": "blake3:6e94f3e4a7b33693243cad28ff8175fe308f4e4fe90b20902b05511667872ddf"
+    },
+    {
+      "id": "source",
+      "requires": [
+        "volume",
+        "continuity"
+      ],
+      "payloadKappa": "blake3:3e81e9c9d47916c8b8c7f3a42ad1f9620756ed46daf06110a729407d1ce99869"
+    },
+    {
+      "id": "application",
+      "requires": [
+        "source"
+      ],
+      "payloadKappa": "blake3:a449b378102faf5786cc5cfe5b20984031cb7717ddb4115c64369b6b3122b2e1"
+    },
+    {
+      "id": "stream",
+      "requires": [
+        "application"
+      ],
+      "payloadKappa": "blake3:db032daff836d0fdcf6e4e8c665a0a701d82b30a208ddb52439bed2ba134dbfe"
+    },
+    {
+      "id": "withdraw",
+      "requires": [
+        "application"
+      ],
+      "payloadKappa": "blake3:3192d226861b9b0e85e53c1682b3aec8cd5df85b12ad904788c0a5162bf31706"
+    },
+    {
+      "id": "grant",
+      "requires": [
+        "application",
+        "volume"
+      ],
+      "payloadKappa": "blake3:4c372e1810c58c7be7cec9af0b85a2255cd301b017dbd28a81e81acc3192bc81"
+    },
+    {
+      "id": "offline",
+      "requires": [
+        "grant",
+        "stream"
+      ],
+      "payloadKappa": "blake3:919a0c81352b3c10c43dd185f19af78a594399ed6092fa908dce1c83e3b62e6a"
+    },
+    {
+      "id": "release",
+      "requires": [
+        "offline",
+        "withdraw"
+      ],
+      "payloadKappa": "blake3:e99907f0376d33c7ad82ea8f2046d937ad363656cbb939fcacd4a36476bdbcf7"
+    }
+  ]
+}
