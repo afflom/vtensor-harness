@@ -1,0 +1,53 @@
+{
+  "action": "create",
+  "initialCredits": 4,
+  "steps": [
+    {
+      "id": "volume",
+      "requires": [],
+      "payloadKappa": "blake3:7ce861ca785e0ec006675654dfe96e7ae16f29e304a4404b7e43b7c00983dd37"
+    },
+    {
+      "id": "application",
+      "requires": [],
+      "payloadKappa": "blake3:1cca2828a92477991f5932cc7efb411e1ba33e948770e6c94de50fb1ced99e07"
+    },
+    {
+      "id": "coverage",
+      "requires": [
+        "volume",
+        "application"
+      ],
+      "payloadKappa": "blake3:25aad95589c64a966607ac04e8c6dd44b71bc74b03fa1860dac4304913a05963"
+    },
+    {
+      "id": "execution",
+      "requires": [
+        "application"
+      ],
+      "payloadKappa": "blake3:420b2ea84387540b96d1d68a2ec4be62f43275bf323b5be4ea61247d0cc12c84"
+    },
+    {
+      "id": "acquisition",
+      "requires": [
+        "coverage",
+        "execution"
+      ],
+      "payloadKappa": "blake3:9c08e0570d98178eabe3aceb06154e7085426af3df207748c59fa76eb08086d6"
+    },
+    {
+      "id": "chat",
+      "requires": [
+        "acquisition"
+      ],
+      "payloadKappa": "blake3:660b4de97787bd50ee8f7a1d80ad717230cc972f2c06b6e52a3b65e268898984"
+    },
+    {
+      "id": "isolation",
+      "requires": [
+        "chat"
+      ],
+      "payloadKappa": "blake3:52b6e83d9eb8d334c357e0f9de9bfc19b7cb0c3a14f2b8076f6379f1ece74229"
+    }
+  ]
+}

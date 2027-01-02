@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Local browser image](prism/image/README.md) packages Prism chat with an existing ARM64 operand volume. The browser reads the selected file directly, with no checkpoint download or second persistent model copy. The hosted chat keeps its existing download path.
+
 [Concurrent browser verification](prism/pins/README.md) lets independent expert weights use the same SIMD verifier on separate workers. Across [eight matched Chromium runs](prism/pins/comparison.md), mean weight preparation fell from 25.81 to 21.26 seconds. Mean inference for 48 fresh positions and one generated token fell from 62.49 to 58.25 seconds. The candidate won three of four inference pairs under variable host load. Every run matched the reference scores.
 
 [Browser operand ownership](prism/pins/README.md) transfers each tensor’s address table to the worker on first use. The worker resolves later expert selections locally. A fresh 48-position prompt required 120 page replies instead of 1,443, with identical reference scores. The [original comparison](https://github.com/afflom/vtensor-harness/blob/08e1b87/prism/pins/comparison.md) reports checkpoint traffic and elapsed time separately.
