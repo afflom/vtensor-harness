@@ -49,6 +49,13 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/scale-domain/review.mjs` to recheck the [integer scale domains](../../../prism/scale-domain/README.md).
+Prove equal support for coefficient, activation, scale and accumulator lane
+before moving any factor. Derive the intermediate bounds before narrowing.
+Report source products, widening multiplies and scaled dots separately.
+Compare the measured reads, writes, scalar accesses and shared column demand
+with the worker clocks. Fewer dot instructions can require more arithmetic.
+
 Run `node tools/packed-order/review.mjs` for the [packed coefficient trial](../../../prism/packed-order/README.md).
 Check that all uses of a source byte agree on its new address, including
 the scale and bit selection. Distinguish the abstract permutation count,

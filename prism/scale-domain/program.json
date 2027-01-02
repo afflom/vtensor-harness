@@ -1,0 +1,64 @@
+{
+  "source": "blake3:1e565ac5059392c04ed3323dc003e6ec667f7d0d2f136a08fd05b9145e5e1144",
+  "adapter": "blake3:9114d9b3f245c7e48d318f584856e717030077f3e2921e3f517a16e1441aff1e",
+  "guest": "blake3:f80788e25c8cc7e290127705f05844719cd37438e08d59e26cac79f39570981e",
+  "prior": "blake3:cee90de28c617df0166d48b71309ce0998266ee026e3feddcb7bf5d365d44610",
+  "rows": "blake3:f7f9cc9c0c650d57d2bb8137047faeeca46db176ac9b27a58b92a182a3622513",
+  "visitor": "blake3:c266aa19afa4c678eecabd08e6635dc927d04fef7f37edb99220a61627419079",
+  "law": {
+    "domain": {
+      "lanes": 256,
+      "group": 32,
+      "activation": 128,
+      "code": 32,
+      "scale": 128
+    },
+    "bounds": {
+      "term": 4096,
+      "pair": 8192,
+      "factor": 128,
+      "scaled": 2097152,
+      "total": 16777216
+    },
+    "program": "blake3:4e2b158559affd4c23ca3e2299c6b39b6591d468d0c9adc8ecd6059bc073752f",
+    "shuffle": [
+      [
+        0,
+        8,
+        1,
+        9,
+        2,
+        10,
+        3,
+        11
+      ],
+      [
+        4,
+        12,
+        5,
+        13,
+        6,
+        14,
+        7,
+        15
+      ]
+    ],
+    "symbolic": "blake3:bfac7d3864b594b80645cf697388e65ba1472174256ffe6b669164576e709b7b",
+    "families": [
+      {
+        "name": "prism_q4_k",
+        "encoding": "AffineFour"
+      },
+      {
+        "name": "prism_q5_k",
+        "encoding": "AffineFive"
+      },
+      {
+        "name": "prism_q6_k",
+        "encoding": "SignedSix"
+      }
+    ],
+    "products": 256,
+    "scaledDots": 16
+  }
+}

@@ -1,0 +1,471 @@
+{
+  "results": {
+    "forward": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 30609.188366000002
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 18385.829999923706
+            },
+            "build": {
+              "count": 1,
+              "ms": 11653.800000071526
+            },
+            "bind": {
+              "count": 1,
+              "ms": 872.4862460047661
+            }
+          },
+          "less": false
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 69786.986763
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 60690.7199999094
+            },
+            "build": {
+              "count": 1,
+              "ms": 15585.84500002861
+            },
+            "bind": {
+              "count": 1,
+              "ms": 984.7968530619837
+            }
+          },
+          "less": false
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 18522.59000003338,
+          "candidate": 18385.829999923706
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 30609.188366000002,
+          "candidate": 30912.116245999998
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 53434.985000014305,
+          "candidate": 60690.7199999094
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 69786.986763,
+          "candidate": 77261.361853
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 35290,
+          "candidate": 37537.949999928474
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 18144.985000014305,
+          "candidate": 23152.769999980927
+        }
+      ]
+    },
+    "reverse": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 47140.809703
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 25615.765000104904
+            },
+            "build": {
+              "count": 1,
+              "ms": 17937.855000019073
+            },
+            "bind": {
+              "count": 1,
+              "ms": 959.0796058760243
+            }
+          },
+          "less": true
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 67750.50196400001
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 46114.93999993801
+            },
+            "build": {
+              "count": 1,
+              "ms": 13466.439999938011
+            },
+            "bind": {
+              "count": 1,
+              "ms": 871.5523541239745
+            }
+          },
+          "less": true
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 27892.25,
+          "candidate": 25615.765000104904
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 47140.809703,
+          "candidate": 44512.699606
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 51892.360000014305,
+          "candidate": 46114.93999993801
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 67750.50196400001,
+          "candidate": 60452.932354
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 33561.19000005722,
+          "candidate": 31648.710000038147
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 18331.169999957085,
+          "candidate": 14466.229999899864
+        }
+      ]
+    },
+    "combined": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 77749.998069
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 44001.59500002861
+            },
+            "build": {
+              "count": 2,
+              "ms": 29591.6550000906
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1831.5658518807904
+            }
+          },
+          "less": true
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 137537.48872700002
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 106805.65999984741
+            },
+            "build": {
+              "count": 2,
+              "ms": 29052.28499996662
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1856.3492071859582
+            }
+          },
+          "less": false
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 23207.42000001669,
+          "candidate": 22000.797500014305
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 38874.9990345,
+          "candidate": 37712.407926
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 52663.672500014305,
+          "candidate": 53402.829999923706
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 68768.74436350001,
+          "candidate": 68857.1471035
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 2,
+          "control": 34425.59500002861,
+          "candidate": 34593.32999998331
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 2,
+          "control": 18238.077499985695,
+          "candidate": 18809.499999940395
+        }
+      ]
+    }
+  },
+  "gate": {
+    "eligible": false,
+    "missing": [
+      [
+        "forward",
+        "prefill",
+        "wallMs"
+      ],
+      [
+        "forward",
+        "stream",
+        "elapsedMs"
+      ],
+      [
+        "forward",
+        "stream",
+        "wallMs"
+      ],
+      [
+        "forward",
+        "stream",
+        "firstMs"
+      ],
+      [
+        "forward",
+        "stream",
+        "afterFirstMs"
+      ],
+      [
+        "combined",
+        "stream",
+        "elapsedMs"
+      ],
+      [
+        "combined",
+        "stream",
+        "wallMs"
+      ],
+      [
+        "combined",
+        "stream",
+        "firstMs"
+      ],
+      [
+        "combined",
+        "stream",
+        "afterFirstMs"
+      ]
+    ],
+    "program": "blake3:21a392ad5b1be306ede744a1d4ce55d73bd0ee68d1654247a71ec4e038d6ac96",
+    "evaluated": 25
+  },
+  "ledger": [
+    {
+      "phase": "forward",
+      "task": "prefill",
+      "arm": "candidate",
+      "localProofs": 446,
+      "repeatedReads": 0,
+      "localProofBytes": 191660032,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 890,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921845064,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "forward",
+      "task": "prefill",
+      "arm": "control",
+      "localProofs": 559,
+      "repeatedReads": 0,
+      "localProofBytes": 237559808,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 777,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844776,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "forward",
+      "task": "stream",
+      "arm": "candidate",
+      "localProofs": 739,
+      "repeatedReads": 3516,
+      "localProofBytes": 316399616,
+      "repeatedBytes": 1482522624,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1464,
+      "readPeerProofs": 12365,
+      "retiredBytes": 6425739420,
+      "transportBytes": 7751864850,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974760,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "forward",
+      "task": "stream",
+      "arm": "control",
+      "localProofs": 721,
+      "repeatedReads": 3531,
+      "localProofBytes": 310206464,
+      "repeatedBytes": 1489182720,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1439,
+      "readPeerProofs": 12408,
+      "retiredBytes": 6466019636,
+      "transportBytes": 7758524946,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974664,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "reverse",
+      "task": "prefill",
+      "arm": "control",
+      "localProofs": 367,
+      "repeatedReads": 0,
+      "localProofBytes": 155082752,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 969,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844704,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "reverse",
+      "task": "prefill",
+      "arm": "candidate",
+      "localProofs": 375,
+      "repeatedReads": 0,
+      "localProofBytes": 159326208,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 961,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921845128,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "reverse",
+      "task": "stream",
+      "arm": "control",
+      "localProofs": 758,
+      "repeatedReads": 3712,
+      "localProofBytes": 324419584,
+      "repeatedBytes": 1562476544,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1402,
+      "readPeerProofs": 12408,
+      "retiredBytes": 6632620738,
+      "transportBytes": 7831818770,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974640,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "reverse",
+      "task": "stream",
+      "arm": "candidate",
+      "localProofs": 830,
+      "repeatedReads": 3552,
+      "localProofBytes": 356614144,
+      "repeatedBytes": 1495351296,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1292,
+      "readPeerProofs": 12446,
+      "retiredBytes": 6467240462,
+      "transportBytes": 7764693522,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974848,
+      "peakPoolBytes": 1368935696
+    }
+  ],
+  "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+}

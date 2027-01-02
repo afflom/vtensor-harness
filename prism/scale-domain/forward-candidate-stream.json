@@ -1,0 +1,80 @@
+{
+  "arm": "candidate",
+  "task": "stream",
+  "counters": {
+    "sharedProofJobs": 1464,
+    "sharedProofBytes": 623198208,
+    "peerViews": 12365,
+    "peerViewBytes": 5251293184,
+    "localUniqueBytes": 6190891008,
+    "localBytes": 7673413632,
+    "poolPlanMicros": 300260,
+    "poolRetiredBytes": 6425739420,
+    "proofLanes": 7,
+    "concurrentProofJobs": 10374,
+    "demandProofJobs": 1991,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 25567,
+    "operandDrains": 25567,
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 12533920,
+    "transportLeadMicros": 13381260,
+    "operandPlaceMicros": 2197477,
+    "operandEarlyBytes": 7673413632,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927000,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 9418840,
+    "waitMicros": 5158105
+  },
+  "volume": true,
+  "binding": "blake3:5b5fcd6bba5e22113c56c762dec62bb3edd982bc16bebf539457242d459e9bf9",
+  "before": {
+    "load": [
+      6.11,
+      5.14,
+      8.7
+    ],
+    "freeBytes": 17424900096
+  },
+  "after": {
+    "load": [
+      13.66,
+      7.73,
+      9.33
+    ],
+    "freeBytes": 13687685120
+  },
+  "wallMs": 77261.361853,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 4283.575000047684,
+  "verifyMs": 3338.7000000476837,
+  "loadMs": 7783.625,
+  "readyMs": 15585.84500002861,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 60690.7199999094,
+  "firstMs": 37537.949999928474,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7751864850,
+  "runtimePeakBytes": 2921974760,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18084,
+  "unconfirmed": 0
+}

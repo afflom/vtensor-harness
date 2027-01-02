@@ -1,0 +1,80 @@
+{
+  "arm": "control",
+  "task": "stream",
+  "counters": {
+    "sharedProofJobs": 1439,
+    "sharedProofBytes": 613064704,
+    "peerViews": 12408,
+    "peerViewBytes": 5267619840,
+    "localUniqueBytes": 6190891008,
+    "localBytes": 7680073728,
+    "poolPlanMicros": 290334,
+    "poolRetiredBytes": 6466019636,
+    "proofLanes": 7,
+    "concurrentProofJobs": 10374,
+    "demandProofJobs": 2034,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 25567,
+    "operandDrains": 25567,
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 9480505,
+    "transportLeadMicros": 11831725,
+    "operandPlaceMicros": 1909723,
+    "operandEarlyBytes": 7680073728,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927096,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 9198960,
+    "waitMicros": 5064185
+  },
+  "volume": true,
+  "binding": "blake3:5937a87bb5b6c4f851e69f667dbcfacbf3eedca8d8881b4441b5450943b9a57e",
+  "before": {
+    "load": [
+      13.2,
+      7.73,
+      9.32
+    ],
+    "freeBytes": 13291741184
+  },
+  "after": {
+    "load": [
+      11.87,
+      8.48,
+      9.46
+    ],
+    "freeBytes": 16505049088
+  },
+  "wallMs": 69786.986763,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 4595.340000033379,
+  "verifyMs": 2953.7099999189377,
+  "loadMs": 7567.334999918938,
+  "readyMs": 15252.674999952316,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 53434.985000014305,
+  "firstMs": 35290,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7758524946,
+  "runtimePeakBytes": 2921974664,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18099,
+  "unconfirmed": 0
+}
