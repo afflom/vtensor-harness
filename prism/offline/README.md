@@ -71,6 +71,8 @@ The [streamed recovery](restored.json) used the real package without a second fu
 
 ## Evidence
 
+The [image-only numerical comparison](../grid-translation/README.md) checked 9,225,216 linked row outputs and ran eight fresh Chromium requests with an empty checkpoint directory. The packaged model supplied all tested operands. The released browser worker remains selected.
+
 [Projection](project.json) compares the real encoder's output ranges to an existing image without writing a second full volume. [Recovery](bundle.json) covers the shared package. [Offline chat](local.json) uses the bundled launcher and a fresh Chromium profile. It checks that requests for the three model paths return HTTP 404, disables the network before file selection, verifies a visible answer, checks caches and reloads the page. The [Console receipt](offline.json) binds the code and observations. This comparison does not establish a reduction in model bytes or inference latency.
 
 ```sh

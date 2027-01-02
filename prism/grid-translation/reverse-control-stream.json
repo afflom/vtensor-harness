@@ -1,0 +1,80 @@
+{
+  "arm": "control",
+  "task": "stream",
+  "counters": {
+    "sharedProofJobs": 1054,
+    "sharedProofBytes": 449478656,
+    "peerViews": 12485,
+    "peerViewBytes": 5300936704,
+    "localUniqueBytes": 6190891008,
+    "localBytes": 7661248512,
+    "poolPlanMicros": 275299,
+    "poolRetiredBytes": 6379257916,
+    "proofLanes": 7,
+    "concurrentProofJobs": 10374,
+    "demandProofJobs": 2111,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 25567,
+    "operandDrains": 25567,
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 7465820,
+    "transportLeadMicros": 8011230,
+    "operandPlaceMicros": 1573338,
+    "operandEarlyBytes": 7661248512,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927152,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 7900875,
+    "waitMicros": 4813810
+  },
+  "volume": true,
+  "binding": "blake3:5937a87bb5b6c4f851e69f667dbcfacbf3eedca8d8881b4441b5450943b9a57e",
+  "before": {
+    "load": [
+      11.55,
+      10.76,
+      11.65
+    ],
+    "freeBytes": 19025203200
+  },
+  "after": {
+    "load": [
+      9.35,
+      10.26,
+      11.43
+    ],
+    "freeBytes": 22232428544
+  },
+  "wallMs": 52651.966673,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 3071.3249999284744,
+  "verifyMs": 2064.125,
+  "loadMs": 6137.795000076294,
+  "readyMs": 11388.620000004768,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 40496.5,
+  "firstMs": 25888.024999976158,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7739699730,
+  "runtimePeakBytes": 2921974608,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18057,
+  "unconfirmed": 0
+}
