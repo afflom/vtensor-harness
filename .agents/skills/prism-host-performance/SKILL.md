@@ -13,6 +13,13 @@ Run `node tools/platform/review.mjs` before proposing or timing a browser change
 Replay the pinned Console catalog, independent browser and board contracts,
 linked image and paired comparison. A changed binding needs its own evidence.
 Keep a historical comparison separate when its selected worker differs.
+Check the [closed browser execution](../../../prism/continuity-bound/README.md)
+with `node tools/continuity-bound/verify.mjs prism/continuity-bound`.
+The peer review reuses its platform replay. Compare repeated reads before
+and after first visible content. Never attribute the time of the first
+verification to a later restoration or treat an earlier allocation's
+retirement as independent of its original displacement.
+
 A disclosed occupancy bound assumes future knowledge. Identify the live
 dependency that would justify each reservation and prove simultaneous placement.
 

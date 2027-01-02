@@ -1,0 +1,372 @@
+{
+  "model": {
+    "classes": [
+      {
+        "width": 18,
+        "slots": 1288
+      },
+      {
+        "width": 131072,
+        "slots": 10
+      },
+      {
+        "width": 262144,
+        "slots": 20
+      },
+      {
+        "width": 401408,
+        "slots": 1750
+      },
+      {
+        "width": 450560,
+        "slots": 1449
+      }
+    ],
+    "reserved": 1361902224,
+    "peak": 1357884688,
+    "visits": 24279,
+    "demand": 10309804032,
+    "distinct": 6190891008,
+    "operands": 14568
+  },
+  "discovery": {
+    "historical": {
+      "classes": [
+        {
+          "width": 18,
+          "slots": 1287
+        },
+        {
+          "width": 131072,
+          "slots": 10
+        },
+        {
+          "width": 262144,
+          "slots": 20
+        },
+        {
+          "width": 401408,
+          "slots": 1750
+        },
+        {
+          "width": 450560,
+          "slots": 1449
+        }
+      ],
+      "reserved": 1361902206,
+      "peak": 1357884688,
+      "visits": 24279,
+      "demand": 10309804032,
+      "distinct": 6190891008,
+      "operands": 14568
+    },
+    "errors": [
+      18,
+      18
+    ],
+    "ledger": [
+      {
+        "arm": "candidate",
+        "localProofs": 1005,
+        "repeatedReads": 0,
+        "localProofBytes": 431382528,
+        "repeatedBytes": 0,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1515,
+        "readPeerProofs": 12048,
+        "retiredBytes": 0,
+        "transportBytes": 6269342226,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921982792,
+        "peakPoolBytes": 1357884688,
+        "repeat": 0,
+        "poolLivePeak": 1357884688,
+        "poolReservedPeak": 1361902224,
+        "capacity": 1372918968
+      },
+      {
+        "arm": "control",
+        "localProofs": 829,
+        "repeatedReads": 4166,
+        "localProofBytes": 355573760,
+        "repeatedBytes": 1740292096,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1276,
+        "readPeerProofs": 12463,
+        "retiredBytes": 7201786024,
+        "transportBytes": 8009634322,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921974656,
+        "peakPoolBytes": 1368935696,
+        "repeat": 1740292096,
+        "poolLivePeak": 1368935696,
+        "poolReservedPeak": 1368935696,
+        "capacity": 1372927104
+      },
+      {
+        "arm": "control",
+        "localProofs": 784,
+        "repeatedReads": 3531,
+        "localProofBytes": 333578240,
+        "repeatedBytes": 1488740352,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1387,
+        "readPeerProofs": 12397,
+        "retiredBytes": 6459605316,
+        "transportBytes": 7758082578,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921974624,
+        "peakPoolBytes": 1368935696,
+        "repeat": 1488740352,
+        "poolLivePeak": 1368935696,
+        "poolReservedPeak": 1368935696,
+        "capacity": 1372927136
+      },
+      {
+        "arm": "candidate",
+        "localProofs": 894,
+        "repeatedReads": 0,
+        "localProofBytes": 384663552,
+        "repeatedBytes": 0,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1160,
+        "readPeerProofs": 12514,
+        "retiredBytes": 0,
+        "transportBytes": 6269342226,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921982792,
+        "peakPoolBytes": 1357884688,
+        "repeat": 0,
+        "poolLivePeak": 1357884688,
+        "poolReservedPeak": 1361902224,
+        "capacity": 1372918968
+      }
+    ],
+    "timings": {
+      "forward": [
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 48547.83999991417,
+          "candidate": 65398.324999928474
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 64131.572733,
+          "candidate": 83136.805299
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 32255.354999899864,
+          "candidate": 48215.11500000954
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 16292.485000014305,
+          "candidate": 17183.209999918938
+        }
+      ],
+      "reverse": [
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 54944.235000014305,
+          "candidate": 45316.74000000954
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 73614.09313200001,
+          "candidate": 61887.615136
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 38632.99500000477,
+          "candidate": 29963.5
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 16311.240000009537,
+          "candidate": 15353.240000009537
+        }
+      ],
+      "combined": [
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 51746.03749996424,
+          "candidate": 55357.532499969006
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 68872.83293250001,
+          "candidate": 72512.2102175
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 2,
+          "control": 35444.174999952316,
+          "candidate": 39089.30750000477
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 2,
+          "control": 16301.862500011921,
+          "candidate": 16268.224999964237
+        }
+      ]
+    },
+    "clocks": {
+      "eligible": false,
+      "missing": [
+        [
+          "forward",
+          "stream",
+          "elapsedMs"
+        ],
+        [
+          "forward",
+          "stream",
+          "wallMs"
+        ],
+        [
+          "forward",
+          "stream",
+          "firstMs"
+        ],
+        [
+          "forward",
+          "stream",
+          "afterFirstMs"
+        ],
+        [
+          "forward",
+          "improvement"
+        ],
+        [
+          "combined",
+          "stream",
+          "elapsedMs"
+        ],
+        [
+          "combined",
+          "stream",
+          "wallMs"
+        ],
+        [
+          "combined",
+          "stream",
+          "firstMs"
+        ]
+      ],
+      "program": "blake3:e57bea6c0ee5d58211168a643a2e6a8c87f9e9b80143bb5d98112fd49b5ff4bb",
+      "evaluated": 19
+    }
+  },
+  "verified": {
+    "candidate": {
+      "account": {
+        "arm": "candidate",
+        "localProofs": 985,
+        "repeatedReads": 0,
+        "localProofBytes": 422371328,
+        "repeatedBytes": 0,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1196,
+        "readPeerProofs": 12387,
+        "retiredBytes": 0,
+        "transportBytes": 6269342226,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921982824,
+        "peakPoolBytes": 1357884688,
+        "repeat": 0,
+        "poolLivePeak": 1357884688,
+        "poolReservedPeak": 1361902224,
+        "capacity": 1372918936
+      },
+      "groups": 1764,
+      "order": "blake3:62e895d9d73370bf39b9755cb7d7af921f752b559ff78e5d19562407b69d5a64",
+      "first": {
+        "visits": 13719,
+        "demand": 5828714496,
+        "distinct": 5474967552,
+        "repeated": 0,
+        "resident": 353746944,
+        "reader": 5474967552
+      },
+      "after": {
+        "visits": 10560,
+        "demand": 4481089536,
+        "distinct": 715923456,
+        "repeated": 0,
+        "resident": 3765166080,
+        "reader": 715923456
+      }
+    },
+    "control": {
+      "account": {
+        "arm": "control",
+        "localProofs": 766,
+        "repeatedReads": 3548,
+        "localProofBytes": 332251136,
+        "repeatedBytes": 1496596480,
+        "otherBytes": 78451218,
+        "placedPeerProofs": 1391,
+        "readPeerProofs": 12411,
+        "retiredBytes": 6510035508,
+        "transportBytes": 7765938706,
+        "numericalMacs": 85714796544,
+        "peakRuntimeBytes": 2921974688,
+        "peakPoolBytes": 1368935696,
+        "repeat": 1496596480,
+        "poolLivePeak": 1368935696,
+        "poolReservedPeak": 1368935696,
+        "capacity": 1372927072
+      },
+      "groups": 1764,
+      "order": "blake3:62e895d9d73370bf39b9755cb7d7af921f752b559ff78e5d19562407b69d5a64",
+      "first": {
+        "visits": 13719,
+        "demand": 5828714496,
+        "distinct": 5474967552,
+        "repeated": 277897216,
+        "resident": 75849728,
+        "reader": 5752864768
+      },
+      "after": {
+        "visits": 10560,
+        "demand": 4481089536,
+        "distinct": 715923456,
+        "repeated": 1218699264,
+        "resident": 2546466816,
+        "reader": 1934622720
+      }
+    }
+  },
+  "missing": [
+    "causally disclosed last use on unfamiliar demand"
+  ],
+  "selected": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "987eaaeaaa67b5923bca581f78444a035efd3bf34bba07671ec699f428c9883a",
+    "workerSha256": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19"
+  }
+}
