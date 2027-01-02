@@ -1,0 +1,147 @@
+{
+  "worker": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "f290ab12c3ff35d19a5226da5807b31643f8f4dfc16293f3b212495f33f1b5a6",
+    "workerSha256": "a2d374c0d4978ece621bf3502448b5ffa51d890a173f623d0e79f728b2fa56ae"
+  },
+  "wasm": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+  "base": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "987eaaeaaa67b5923bca581f78444a035efd3bf34bba07671ec699f428c9883a",
+    "workerSha256": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19"
+  },
+  "relation": {
+    "graph": "blake3:40f24b5d06508e4bd0dcfe1c10fb0e6635cb24eb185087211bda2a45b1c0a13e",
+    "law": {
+      "independent": [
+        0
+      ],
+      "read": 1,
+      "service": 2,
+      "barrier": 3,
+      "classes": {
+        "computed": {
+          "issued": true,
+          "witness": false,
+          "peer": true,
+          "computed": true
+        },
+        "pending": {
+          "issued": true,
+          "witness": false,
+          "peer": true,
+          "computed": false
+        },
+        "issued": {
+          "issued": true,
+          "witness": false,
+          "peer": false,
+          "computed": false
+        },
+        "fresh": {
+          "issued": false,
+          "witness": false,
+          "peer": false,
+          "computed": false
+        },
+        "restore": {
+          "issued": true,
+          "witness": true,
+          "peer": false,
+          "computed": false
+        },
+        "reopen": {
+          "issued": false,
+          "witness": true,
+          "peer": false,
+          "computed": false
+        }
+      },
+      "effects": {
+        "computed": [
+          "computed"
+        ],
+        "pending": [
+          "pending"
+        ],
+        "issued": [
+          "issued"
+        ],
+        "fresh": [
+          "fresh"
+        ],
+        "restore": [
+          "restore"
+        ],
+        "reopen": [
+          "reopen"
+        ],
+        "issuedYes": [
+          "computed",
+          "pending",
+          "issued",
+          "restore"
+        ],
+        "issuedNo": [
+          "fresh",
+          "reopen"
+        ],
+        "witnessYes": [
+          "restore",
+          "reopen"
+        ],
+        "witnessNo": [
+          "computed",
+          "pending",
+          "issued",
+          "fresh"
+        ],
+        "peerYes": [
+          "computed",
+          "pending"
+        ],
+        "peerNo": [
+          "issued",
+          "fresh",
+          "restore",
+          "reopen"
+        ]
+      },
+      "key": "blake3:922a4f60b1b42070693688809553402a3f8f806065e8f6adf23c8986ad48b5cf",
+      "body": "let s6=Math.max(t.computed,t.pending);\nlet s7=Math.max(s6,t.issued);\nlet s8=Math.max(s7,t.fresh);\nlet s9=Math.max(s8,t.restore);\nlet s10=Math.max(s9,t.reopen);\nlet s11=Math.max(t.pending,t.issued);\nlet s12=Math.max(s11,t.fresh);\nlet s13=Math.max(s12,t.restore);\nlet s14=Math.max(s13,t.reopen);\nlet s15=s10-s14;\nlet s16=Math.max(t.computed,t.issued);\nlet s17=Math.max(s16,t.fresh);\nlet s18=Math.max(s17,t.restore);\nlet s19=Math.max(s18,t.reopen);\nlet s20=s10-s19;\nlet s21=Math.max(s6,t.fresh);\nlet s22=Math.max(s21,t.restore);\nlet s23=Math.max(s22,t.reopen);\nlet s24=s10-s23;\nlet s25=Math.max(s7,t.restore);\nlet s26=Math.max(s25,t.reopen);\nlet s27=s10-s26;\nlet s28=Math.max(s8,t.reopen);\nlet s29=s10-s28;\nlet s30=s10-s9;\nlet s31=Math.max(t.fresh,t.reopen);\nlet s32=s10-s31;\nlet s33=s10-s25;\nlet s34=s10-s8;\nlet s35=Math.max(t.restore,t.reopen);\nlet s36=s10-s35;\nlet s37=Math.max(t.issued,t.fresh);\nlet s38=Math.max(s37,t.restore);\nlet s39=Math.max(s38,t.reopen);\nlet s40=s10-s39;\nlet s41=s10-s6;\nstats.cut_span_us+=s10;\nstats.cut_computed_us+=s15;\nstats.cut_pending_us+=s20;\nstats.cut_issued_us+=s24;\nstats.cut_fresh_us+=s27;\nstats.cut_restore_us+=s29;\nstats.cut_reopen_us+=s30;\nstats.cut_issuedYes_us+=s32;\nstats.cut_issuedNo_us+=s33;\nstats.cut_witnessYes_us+=s34;\nstats.cut_witnessNo_us+=s36;\nstats.cut_peerYes_us+=s40;\nstats.cut_peerNo_us+=s41;",
+      "classify": "if(issued&&!witness&&peer&&computed)return \"computed\";\nif(issued&&!witness&&peer&&!computed)return \"pending\";\nif(issued&&!witness&&!peer&&!computed)return \"issued\";\nif(!issued&&!witness&&!peer&&!computed)return \"fresh\";\nif(issued&&witness&&!peer&&!computed)return \"restore\";\nif(!issued&&witness&&!peer&&!computed)return \"reopen\";"
+    },
+    "guest": "blake3:f777107f4ad374a7de51f4de3099c3e8cc4bf9126ad81012d5b5a6841e31d321"
+  },
+  "program": "ada16fdaea31a25b55c878e89e179e3ca5a5305732c70d52ee4927210cffa6aa",
+  "reader": "blake3:e642e9454e88a758804fe93b00f680b2756c1270f62af3e9b1614dd408991d75",
+  "telemetry": "blake3:45570f95eed90d915fb9d7646b75148de25ad15694202e7c88c28f12a43f61bd",
+  "fields": {
+    "vtensor.publication.groups": "cut_groups",
+    "vtensor.publication.span_us": "cut_span_us",
+    "vtensor.publication.computed_jobs": "cut_computed_jobs",
+    "vtensor.publication.computed_bytes": "cut_computed_bytes",
+    "vtensor.publication.pending_jobs": "cut_pending_jobs",
+    "vtensor.publication.pending_bytes": "cut_pending_bytes",
+    "vtensor.publication.issued_jobs": "cut_issued_jobs",
+    "vtensor.publication.issued_bytes": "cut_issued_bytes",
+    "vtensor.publication.fresh_jobs": "cut_fresh_jobs",
+    "vtensor.publication.fresh_bytes": "cut_fresh_bytes",
+    "vtensor.publication.restore_jobs": "cut_restore_jobs",
+    "vtensor.publication.restore_bytes": "cut_restore_bytes",
+    "vtensor.publication.reopen_jobs": "cut_reopen_jobs",
+    "vtensor.publication.reopen_bytes": "cut_reopen_bytes",
+    "vtensor.publication.computed_us": "cut_computed_us",
+    "vtensor.publication.pending_us": "cut_pending_us",
+    "vtensor.publication.issued_us": "cut_issued_us",
+    "vtensor.publication.fresh_us": "cut_fresh_us",
+    "vtensor.publication.restore_us": "cut_restore_us",
+    "vtensor.publication.reopen_us": "cut_reopen_us",
+    "vtensor.publication.issued_yes_us": "cut_issuedYes_us",
+    "vtensor.publication.issued_no_us": "cut_issuedNo_us",
+    "vtensor.publication.witness_yes_us": "cut_witnessYes_us",
+    "vtensor.publication.witness_no_us": "cut_witnessNo_us",
+    "vtensor.publication.peer_yes_us": "cut_peerYes_us",
+    "vtensor.publication.peer_no_us": "cut_peerNo_us"
+  }
+}

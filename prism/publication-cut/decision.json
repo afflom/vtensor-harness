@@ -1,0 +1,201 @@
+{
+  "selected": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "987eaaeaaa67b5923bca581f78444a035efd3bf34bba07671ec699f428c9883a",
+    "workerSha256": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19"
+  },
+  "diagnostic": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "f290ab12c3ff35d19a5226da5807b31643f8f4dfc16293f3b212495f33f1b5a6",
+    "workerSha256": "a2d374c0d4978ece621bf3502448b5ffa51d890a173f623d0e79f728b2fa56ae"
+  },
+  "wasm": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+  "costs": {
+    "prefill": {
+      "totalUs": 20809015,
+      "spanUs": 4107260,
+      "outsideUs": 16701755,
+      "groups": 1443,
+      "leaves": 11067,
+      "byRole": {
+        "computed": {
+          "jobs": 3114,
+          "bytes": 1330249728,
+          "exposedUs": 16660
+        },
+        "pending": {
+          "jobs": 5784,
+          "bytes": 2451161088,
+          "exposedUs": 759225
+        },
+        "issued": {
+          "jobs": 1209,
+          "bytes": 513859584,
+          "exposedUs": 422905
+        },
+        "fresh": {
+          "jobs": 960,
+          "bytes": 407371776,
+          "exposedUs": 798545
+        },
+        "restore": {
+          "jobs": 0,
+          "bytes": 0,
+          "exposedUs": 0
+        },
+        "reopen": {
+          "jobs": 0,
+          "bytes": 0,
+          "exposedUs": 0
+        }
+      },
+      "exposure": {
+        "computed": 16660,
+        "pending": 759225,
+        "issued": 422905,
+        "fresh": 798545,
+        "restore": 0,
+        "reopen": 0,
+        "issuedYes": 3308715,
+        "issuedNo": 798545,
+        "witnessYes": 0,
+        "witnessNo": 4107260,
+        "peerYes": 786760,
+        "peerNo": 1221450
+      },
+      "localBytes": 4702642176,
+      "routeMacs": 47135588352,
+      "routeCoefficients": 11604590592,
+      "transportColumns": 44952,
+      "rankDisplacedBytes": 0,
+      "rankRestoredBytes": 0,
+      "poolRetiredBytes": 3344965632,
+      "operandPlaceMicros": 1271523,
+      "transportWaitMicros": 3647410
+    },
+    "first": {
+      "totalUs": 29848965,
+      "spanUs": 5633880,
+      "outsideUs": 24215085,
+      "groups": 1761,
+      "leaves": 13550,
+      "byRole": {
+        "computed": {
+          "jobs": 2833,
+          "bytes": 1202462720,
+          "exposedUs": 7355
+        },
+        "pending": {
+          "jobs": 7541,
+          "bytes": 3205931008,
+          "exposedUs": 897985
+        },
+        "issued": {
+          "jobs": 1476,
+          "bytes": 627867648,
+          "exposedUs": 478735
+        },
+        "fresh": {
+          "jobs": 1035,
+          "bytes": 438706176,
+          "exposedUs": 1050360
+        },
+        "restore": {
+          "jobs": 210,
+          "bytes": 88326144,
+          "exposedUs": 61930
+        },
+        "reopen": {
+          "jobs": 455,
+          "bytes": 189571072,
+          "exposedUs": 218280
+        }
+      },
+      "exposure": {
+        "computed": 7355,
+        "pending": 897985,
+        "issued": 478735,
+        "fresh": 1050360,
+        "restore": 61930,
+        "reopen": 218280,
+        "issuedYes": 4192585,
+        "issuedNo": 1441295,
+        "witnessYes": 280210,
+        "witnessNo": 5145790,
+        "peerYes": 920400,
+        "peerNo": 2017185
+      },
+      "localBytes": 5752864768,
+      "routeMacs": 74641833984,
+      "routeCoefficients": 14385414144,
+      "transportColumns": 71184,
+      "rankDisplacedBytes": 0,
+      "rankRestoredBytes": 277897216,
+      "poolRetiredBytes": 4406722560,
+      "operandPlaceMicros": 1528970,
+      "transportWaitMicros": 5112745
+    },
+    "remaining": {
+      "totalUs": 17594230,
+      "spanUs": 4812885,
+      "outsideUs": 12781345,
+      "groups": 1266,
+      "leaves": 4568,
+      "byRole": {
+        "computed": {
+          "jobs": 0,
+          "bytes": 0,
+          "exposedUs": 0
+        },
+        "pending": {
+          "jobs": 0,
+          "bytes": 0,
+          "exposedUs": 0
+        },
+        "issued": {
+          "jobs": 486,
+          "bytes": 209928192,
+          "exposedUs": 270245
+        },
+        "fresh": {
+          "jobs": 1197,
+          "bytes": 505995264,
+          "exposedUs": 943370
+        },
+        "restore": {
+          "jobs": 889,
+          "bytes": 380641280,
+          "exposedUs": 325680
+        },
+        "reopen": {
+          "jobs": 1996,
+          "bytes": 838418432,
+          "exposedUs": 1092120
+        }
+      },
+      "exposure": {
+        "computed": 0,
+        "pending": 0,
+        "issued": 270245,
+        "fresh": 943370,
+        "restore": 325680,
+        "reopen": 1092120,
+        "issuedYes": 1021055,
+        "issuedNo": 3791830,
+        "witnessYes": 1417800,
+        "witnessNo": 1213615,
+        "peerYes": 0,
+        "peerNo": 4812885
+      },
+      "localBytes": 1934983168,
+      "routeMacs": 11072962560,
+      "routeCoefficients": 11072962560,
+      "transportColumns": 10560,
+      "rankDisplacedBytes": 360874692,
+      "rankRestoredBytes": 1219059712,
+      "poolRetiredBytes": 2123760400,
+      "operandPlaceMicros": 415956,
+      "transportWaitMicros": 4605080
+    }
+  }
+}

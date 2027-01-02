@@ -1,0 +1,13 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "owner": ["bind", "platform", "release"],
+    "disclosed": ["project", "owner", "route", "domain"],
+    "computed": ["observe", "disclosed", "producer"],
+    "accepted": ["settle", "disclosed", "ingress", "consumer"],
+    "critical": ["join", "computed", "accepted", "clock"],
+    "intervals": ["exclude", "critical", "support"],
+    "account": ["price", "intervals", "capacity", "oracle"]
+  },
+  "output": "account"
+}

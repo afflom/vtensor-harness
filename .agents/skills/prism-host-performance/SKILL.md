@@ -49,6 +49,13 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/publication-cut/review.mjs` for the [owner acceptance intervals](../../../prism/publication-cut/README.md).
+For each affected operand class compare the final acceptance with the latest
+unaffected one in the same group. Keep computed proofs separate from accepted
+bytes. Reconcile the streaming counters at first text and at completion.
+When issuance and restoration overlap, use their joint interval once.
+A fixed-offset calculation authorizes no deployment.
+
 Run `node tools/activation-join/review.mjs` to replay the [composed browser trial](../../../prism/activation-join/README.md).
 Check preparation independently of receiver settlement. Keep fixed coverage,
 loader traffic and fresh reads distinct. Use the exclusive timelines when

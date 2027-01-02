@@ -1,0 +1,229 @@
+{
+  "checkpoint": {
+    "type": "uor.flow-run.v1",
+    "specVersion": "1.65.0",
+    "admissionKernelVersion": "7.9.0",
+    "flowId": "flow-default",
+    "state": "Queued",
+    "credits": 4,
+    "minCredits": 1,
+    "maxCredits": 8,
+    "consecutiveFailures": 0,
+    "circuitBreakerOpen": false,
+    "retryAfterSec": 0,
+    "stepIndex": 0,
+    "confirmedCount": 0,
+    "totalSteps": 20,
+    "steps": [
+      {
+        "id": "guest",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:3d7137281014282150f0da7dc64b02bade9752d5db5355cfb18a8bdc9295b991",
+        "idempotencyKey": "blake3:e31b340ba74ca4930f451803d3ef33f44f9b660aedfc01af8b850b722e053703",
+        "attempts": 0
+      },
+      {
+        "id": "p0",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:c2e2ad688acf3d6422dc3ec941e441df1855bce5034f17139090097de53d264b",
+        "idempotencyKey": "blake3:3ea9861ab96b6e3586fef77db9fae03097ced2e7ece44d7608d078a02ea80c60",
+        "attempts": 0
+      },
+      {
+        "id": "p1",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:10b30fe2370fae57c0529399c0816c589aba70b479fc65e2dadd9ceac52e871e",
+        "idempotencyKey": "blake3:183ab67970fb5cd9d3d5b5243bed27c0a93b23a54e14f8eda69d2a352b3540ab",
+        "attempts": 0
+      },
+      {
+        "id": "p2",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:bfec587f51a9eec469ad2094dd8b4d816df1de0006bc0751d8760955c3361e03",
+        "idempotencyKey": "blake3:2d646b08e0fdf4f4941ec9cfc1811ccc9596e9222c5e008cfd4feb953e656384",
+        "attempts": 0
+      },
+      {
+        "id": "p3",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:375de195aa2177dc5fd07feae09b4d673cfbd362b6037ecf65642bcecebfb1ed",
+        "idempotencyKey": "blake3:bc4a19967dcd7504b8dcbb2f3a3d696a94e4c04205cde3d48da23a598e141490",
+        "attempts": 0
+      },
+      {
+        "id": "p4",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:cd7e75822d0da9c0c384d358da1cddefe9603b75ce020a38c7fe097a0cb00afd",
+        "idempotencyKey": "blake3:2d72d9c37942809ede04fb6a1e56885e321aa53d99e94e8ff61044ed9aeb2232",
+        "attempts": 0
+      },
+      {
+        "id": "p5",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:9229d62c9a1ba1510c07f384935f1ee73eba85ab6b799bce3f650e41e995c728",
+        "idempotencyKey": "blake3:3d91aafa092307f007b8b1ef04ff2cc082a5b4e59a9c4453e5fd98cf01ec5234",
+        "attempts": 0
+      },
+      {
+        "id": "p6",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:f819ce3103aad4238afbd27da33b32a1dafdb6ffec9d3897dc50e17bfac86ff0",
+        "idempotencyKey": "blake3:3d24bd352c9d7f3db2e7a93686144a094bc02c6f7e87f8212db966d463ddcb6e",
+        "attempts": 0
+      },
+      {
+        "id": "p7",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:234b5cf1c571036922d1adb0b035c038408e9ac95e7b3aeb43044bbe385815c1",
+        "idempotencyKey": "blake3:5b3d8d6b72167114fe2782bbaf51c78394d3ce36e9e76265c7f5af9b496e43e0",
+        "attempts": 0
+      },
+      {
+        "id": "p8",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:a0b0c4ca800808916bd02ea72e96b8ca54d5409c76677391cfd3ecadeb6fffb6",
+        "idempotencyKey": "blake3:bd0f411b17a7b7767162d38b308d3d58fbb3d92c16fbf69afe1bf998e4fd6adc",
+        "attempts": 0
+      },
+      {
+        "id": "p9",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:8ddb75d72ed24978e9443591ce2b23a488a4bbac20274194869367242e34f2b3",
+        "idempotencyKey": "blake3:143e00d45c34f34b0a77ffc64ed2cceabeb230cbe8818dd2a1d98abf54a27809",
+        "attempts": 0
+      },
+      {
+        "id": "p10",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:7f8c16c8c8eca7da96109b3614c0a928846cd01043a398cd2d3754a17d9e75e4",
+        "idempotencyKey": "blake3:6cf297a4cf2322ddeb7d78f1d5b2cd0a6c2dacc129955c47f3c4cfd84da4476c",
+        "attempts": 0
+      },
+      {
+        "id": "p11",
+        "state": "Queued",
+        "requires": [
+          "p0",
+          "p1"
+        ],
+        "payloadKappa": "blake3:f7e9a36c2aac60846b8f0f002735ebe853058d0efe3b3a397d8cdda314b28be7",
+        "idempotencyKey": "blake3:88f0aadac3675f7a9f3258df8de3cadbbfbbd815f392226a14efae22f55a7017",
+        "attempts": 0
+      },
+      {
+        "id": "p12",
+        "state": "Queued",
+        "requires": [
+          "p11",
+          "p2",
+          "p3"
+        ],
+        "payloadKappa": "blake3:6f2be1c4289530a357e73b0dab0ea5c9cf320cbff55b6b5a403de51bcd343f58",
+        "idempotencyKey": "blake3:21f5b4f08344564016286fe04b0c6bf9c35115e29cc355f5437240d94b2e6092",
+        "attempts": 0
+      },
+      {
+        "id": "p13",
+        "state": "Queued",
+        "requires": [
+          "p12",
+          "p4"
+        ],
+        "payloadKappa": "blake3:65724575e2e5abd8ec48597b9cfa73fecba0d5c2f0cdeda33cc7312af1ae759a",
+        "idempotencyKey": "blake3:c1958e35a90a328400dbed8b860986afc3aef2a2088c4348ed4e0d70719c9e11",
+        "attempts": 0
+      },
+      {
+        "id": "p14",
+        "state": "Queued",
+        "requires": [
+          "p12",
+          "p5",
+          "p6"
+        ],
+        "payloadKappa": "blake3:c7df99be0793d23dc8cf50058dfb3f21fca30ab69ba1a96bd1ded38b33c47bc6",
+        "idempotencyKey": "blake3:12f70bbc3039a0632afaf87ef77727daa13dafd92b4a769433938cc22ec6eb82",
+        "attempts": 0
+      },
+      {
+        "id": "p15",
+        "state": "Queued",
+        "requires": [
+          "p13",
+          "p14",
+          "p7"
+        ],
+        "payloadKappa": "blake3:ac9dc4a9a8fbb5631629101615bd9181f0695655b49f10f52c68c507cf7e0a20",
+        "idempotencyKey": "blake3:65a376810cdd7e1ab6c1987dd07abeed094940493fb0dc6837b905ab48409cce",
+        "attempts": 0
+      },
+      {
+        "id": "p16",
+        "state": "Queued",
+        "requires": [
+          "p15",
+          "p8"
+        ],
+        "payloadKappa": "blake3:4cdd23cfccf2bd4b43fb60c6fa593612f26b4db36850d4bc480e560987dabbac",
+        "idempotencyKey": "blake3:977edb151cbabb32d48d23f3769d26a64d4dc20da1f993ade0257ee0a04a8bdc",
+        "attempts": 0
+      },
+      {
+        "id": "p17",
+        "state": "Queued",
+        "requires": [
+          "p16",
+          "p9",
+          "p10"
+        ],
+        "payloadKappa": "blake3:7ff4f703b4e00a9ac91036ccd9973fbc0286f827f3424741e5849abade599c14",
+        "idempotencyKey": "blake3:8d7aedce3ebbc99fbf173c1b96f2817533cc0a6327d690da8f9ac45f856edf57",
+        "attempts": 0
+      },
+      {
+        "id": "admission",
+        "state": "Queued",
+        "requires": [
+          "guest",
+          "p17"
+        ],
+        "payloadKappa": "blake3:940b9b23b1dd0097a6a0848251f24a27464d0990331183a8c33f06a408ca0951",
+        "idempotencyKey": "blake3:e58ddcf2a2ae30f4f0d094df6087a3d0ea4d174c62f30487ca680476bcf0dd76",
+        "attempts": 0
+      }
+    ],
+    "dispatchedStepIds": [],
+    "blockedByBarrier": [],
+    "checkpointKappa": "blake3:214d38799f4c131d84061cde38112283764016116925a513669c411679224c72",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.65.0",
+      "graphqlOp": "createFlowRun",
+      "mediaType": "application/json",
+      "sourceModelKappa": "blake3:214d38799f4c131d84061cde38112283764016116925a513669c411679224c72",
+      "outputBlake3": "blake3:214d38799f4c131d84061cde38112283764016116925a513669c411679224c72",
+      "target": "uor://uor/runtime/flow-control",
+      "emissionTagSha256": "e8891d694254fa035d69a75595389346927962fb4d5e67750a82867c4bcd52be"
+    }
+  },
+  "verification": {
+    "verified": true,
+    "contradictions": [],
+    "admissionKernelVersion": "7.9.0"
+  }
+}
