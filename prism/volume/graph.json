@@ -1,0 +1,63 @@
+{
+  "action": "create",
+  "initialCredits": 4,
+  "steps": [
+    {
+      "id": "source",
+      "requires": [],
+      "payloadKappa": "blake3:8657ca170eb998e897060dbe6718529058eb7dc328200d594824f004647f4db0"
+    },
+    {
+      "id": "placement",
+      "requires": [
+        "source"
+      ],
+      "payloadKappa": "blake3:794b09fe83cc3329983b5c59e638d708fdeeb9f7fc232e2cf11e4df5e2ab1039"
+    },
+    {
+      "id": "mount",
+      "requires": [
+        "placement"
+      ],
+      "payloadKappa": "blake3:a807fa535116ac730691e1d8812ff9981bb7f589bfb0bb856af9a2e5978eae80"
+    },
+    {
+      "id": "lifecycle",
+      "requires": [
+        "mount"
+      ],
+      "payloadKappa": "blake3:d4d632cd4905f74844a4180014b193d6d7252818ccb62d0fd4f70ffdd8a78fce"
+    },
+    {
+      "id": "stream",
+      "requires": [
+        "mount"
+      ],
+      "payloadKappa": "blake3:4a9782ab8b6a534c3617e74fb62f2a6ca93c1d794f34e80800bf8a29dd3cec40"
+    },
+    {
+      "id": "withdraw",
+      "requires": [
+        "mount"
+      ],
+      "payloadKappa": "blake3:afba92360888db4b2192545ccda3270bbd57950588d8b86561acdf1220537f6b"
+    },
+    {
+      "id": "integrity",
+      "requires": [
+        "mount"
+      ],
+      "payloadKappa": "blake3:bafc1ecca7f02fc82d880593d6405442308bb57d249a45cc04fc71f5c14445ec"
+    },
+    {
+      "id": "equivalence",
+      "requires": [
+        "lifecycle",
+        "stream",
+        "withdraw",
+        "integrity"
+      ],
+      "payloadKappa": "blake3:784ed19cd1f78e1f8abe8a26ec443df8d35014b8a9bf2ba5caaa92d6b3a9cf83"
+    }
+  ]
+}
