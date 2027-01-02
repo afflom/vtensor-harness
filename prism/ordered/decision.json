@@ -1,0 +1,835 @@
+{
+  "delivery": {
+    "combined": {
+      "price": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 4,
+            "ms": 327437.354495
+          },
+          "lookup": {
+            "count": 4,
+            "ms": 242317.235169
+          },
+          "build": {
+            "count": 4,
+            "ms": 50353.53183099999
+          },
+          "bind": {
+            "count": 4,
+            "ms": 7778.039518999998
+          }
+        },
+        "less": true
+      },
+      "observations": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15209.36133675,
+          "candidate": 9771.864646,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 67997.179229,
+          "candidate": 60155.83410775,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 77395.63478975001,
+          "candidate": 70351.17343825,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 81859.33862375,
+          "candidate": 75112.20162975,
+          "pairs": 4
+        }
+      ]
+    },
+    "independent": {
+      "price": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 2,
+            "ms": 183182.261881
+          },
+          "lookup": {
+            "count": 2,
+            "ms": 106846.266886
+          },
+          "build": {
+            "count": 2,
+            "ms": 22714.018201
+          },
+          "bind": {
+            "count": 2,
+            "ms": 3303.6513320000086
+          }
+        },
+        "less": true
+      },
+      "observations": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15465.91899,
+          "candidate": 8829.5484335,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 76760.570581,
+          "candidate": 51757.2921835,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 86674.5376385,
+          "candidate": 62252.6818765,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 91591.1309405,
+          "candidate": 66431.9682095,
+          "pairs": 2
+        }
+      ]
+    },
+    "checks": {
+      "independent": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15465.91899,
+          "candidate": 8829.5484335,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 76760.570581,
+          "candidate": 51757.2921835,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 86674.5376385,
+          "candidate": 62252.6818765,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 91591.1309405,
+          "candidate": 66431.9682095,
+          "pairs": 2
+        }
+      ],
+      "combined": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15209.36133675,
+          "candidate": 9771.864646,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 67997.179229,
+          "candidate": 60155.83410775,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 77395.63478975001,
+          "candidate": 70351.17343825,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 81859.33862375,
+          "candidate": 75112.20162975,
+          "pairs": 4
+        }
+      ],
+      "without-0": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 14889.714295,
+          "candidate": 9769.337283666666,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 69041.92360466668,
+          "candidate": 56546.497654666666,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 78360.80287233334,
+          "candidate": 66755.96761400001,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 82982.47990833333,
+          "candidate": 71368.09296966666,
+          "pairs": 3
+        }
+      ],
+      "without-1": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15700.046814000001,
+          "candidate": 9146.1812,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 72794.69575466667,
+          "candidate": 58166.14261133334,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 82616.40193966667,
+          "candidate": 68547.38488800002,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 87224.05888366666,
+          "candidate": 73069.48800966666,
+          "pairs": 3
+        }
+      ],
+      "without-2": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15241.63126,
+          "candidate": 10076.754800333334,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 64749.277291,
+          "candidate": 61684.492265,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 73902.392976,
+          "candidate": 70488.21727100002,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 78129.13756399999,
+          "candidate": 75587.92190999999,
+          "pairs": 3
+        }
+      ],
+      "without-3": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15006.052978,
+          "candidate": 10095.1853,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 65402.82026566666,
+          "candidate": 64226.2039,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 74702.94137100001,
+          "candidate": 75613.12398,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 79101.678139,
+          "candidate": 80423.30362966667,
+          "pairs": 3
+        }
+      ]
+    },
+    "gate": {
+      "eligible": false,
+      "missing": [
+        [
+          "without-3",
+          "offline image",
+          "throughAnswer"
+        ],
+        [
+          "without-3",
+          "offline image",
+          "wallMs"
+        ]
+      ],
+      "program": "blake3:347026d4fab6d793ad1cd0e9adbe299cfb04cf6eae6beaed7d75544ace955237",
+      "evaluated": 37
+    }
+  },
+  "submitted": {
+    "combined": {
+      "price": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 4,
+            "ms": 327437.354495
+          },
+          "lookup": {
+            "count": 4,
+            "ms": 242317.235169
+          },
+          "build": {
+            "count": 4,
+            "ms": 50353.53183099999
+          },
+          "bind": {
+            "count": 4,
+            "ms": 7778.039518999998
+          }
+        },
+        "less": true
+      },
+      "observations": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15209.36133675,
+          "candidate": 9771.864646,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 67997.179229,
+          "candidate": 60155.83410775,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 77395.63478975001,
+          "candidate": 70351.17343825,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 81859.33862375,
+          "candidate": 75112.20162975,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 52787.81789225,
+          "candidate": 50383.96946175,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 62186.273453,
+          "candidate": 60579.30879225,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9398.455560749997,
+          "candidate": 10195.339330499999,
+          "pairs": 4
+        }
+      ]
+    },
+    "independent": {
+      "price": {
+        "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "rate": {
+          "direct": {
+            "count": 2,
+            "ms": 183182.261881
+          },
+          "lookup": {
+            "count": 2,
+            "ms": 106846.266886
+          },
+          "build": {
+            "count": 2,
+            "ms": 22714.018201
+          },
+          "bind": {
+            "count": 2,
+            "ms": 3303.6513320000086
+          }
+        },
+        "less": true
+      },
+      "observations": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15465.91899,
+          "candidate": 8829.5484335,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 76760.570581,
+          "candidate": 51757.2921835,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 86674.5376385,
+          "candidate": 62252.6818765,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 91591.1309405,
+          "candidate": 66431.9682095,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 61294.651591,
+          "candidate": 42927.74375,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 71208.6186485,
+          "candidate": 53423.133443,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9913.967057499998,
+          "candidate": 10495.389692999997,
+          "pairs": 2
+        }
+      ]
+    },
+    "checks": {
+      "independent": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15465.91899,
+          "candidate": 8829.5484335,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 76760.570581,
+          "candidate": 51757.2921835,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 86674.5376385,
+          "candidate": 62252.6818765,
+          "pairs": 2
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 91591.1309405,
+          "candidate": 66431.9682095,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 61294.651591,
+          "candidate": 42927.74375,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 71208.6186485,
+          "candidate": 53423.133443,
+          "pairs": 2
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9913.967057499998,
+          "candidate": 10495.389692999997,
+          "pairs": 2
+        }
+      ],
+      "combined": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15209.36133675,
+          "candidate": 9771.864646,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 67997.179229,
+          "candidate": 60155.83410775,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 77395.63478975001,
+          "candidate": 70351.17343825,
+          "pairs": 4
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 81859.33862375,
+          "candidate": 75112.20162975,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 52787.81789225,
+          "candidate": 50383.96946175,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 62186.273453,
+          "candidate": 60579.30879225,
+          "pairs": 4
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9398.455560749997,
+          "candidate": 10195.339330499999,
+          "pairs": 4
+        }
+      ],
+      "without-0": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 14889.714295,
+          "candidate": 9769.337283666666,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 69041.92360466668,
+          "candidate": 56546.497654666666,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 78360.80287233334,
+          "candidate": 66755.96761400001,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 82982.47990833333,
+          "candidate": 71368.09296966666,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 54152.20930966667,
+          "candidate": 46777.160371,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 63471.088577333336,
+          "candidate": 56986.63033033333,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9318.879267666664,
+          "candidate": 10209.46995933333,
+          "pairs": 3
+        }
+      ],
+      "without-1": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15700.046814000001,
+          "candidate": 9146.1812,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 72794.69575466667,
+          "candidate": 58166.14261133334,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 82616.40193966667,
+          "candidate": 68547.38488800002,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 87224.05888366666,
+          "candidate": 73069.48800966666,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 57094.648940666666,
+          "candidate": 49019.96141133333,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 66916.35512566667,
+          "candidate": 59401.203688,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9821.706184999997,
+          "candidate": 10381.242276666666,
+          "pairs": 3
+        }
+      ],
+      "without-2": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15241.63126,
+          "candidate": 10076.754800333334,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 64749.277291,
+          "candidate": 61684.492265,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 73902.392976,
+          "candidate": 70488.21727100002,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 78129.13756399999,
+          "candidate": 75587.92190999999,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 49507.646031000004,
+          "candidate": 51607.737464666665,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 58660.761716,
+          "candidate": 60411.46247066666,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9153.115684999997,
+          "candidate": 8803.725006,
+          "pairs": 3
+        }
+      ],
+      "without-3": [
+        {
+          "workload": "offline image",
+          "clock": "activationMs",
+          "control": 15006.052978,
+          "candidate": 10095.1853,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughSignature",
+          "control": 65402.82026566666,
+          "candidate": 64226.2039,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "throughAnswer",
+          "control": 74702.94137100001,
+          "candidate": 75613.12398,
+          "pairs": 3
+        },
+        {
+          "workload": "offline image",
+          "clock": "wallMs",
+          "control": 79101.678139,
+          "candidate": 80423.30362966667,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "signatureMs",
+          "control": 50396.76728766667,
+          "candidate": 54131.0186,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "completionMs",
+          "control": 59696.888393,
+          "candidate": 65517.93868,
+          "pairs": 3
+        },
+        {
+          "workload": "submitted",
+          "clock": "afterSignatureMs",
+          "control": 9300.12110533333,
+          "candidate": 11386.920079999998,
+          "pairs": 3
+        }
+      ]
+    },
+    "gate": {
+      "eligible": false,
+      "missing": [
+        [
+          "independent",
+          "submitted",
+          "afterSignatureMs"
+        ],
+        [
+          "combined",
+          "submitted",
+          "afterSignatureMs"
+        ],
+        [
+          "without-0",
+          "submitted",
+          "afterSignatureMs"
+        ],
+        [
+          "without-1",
+          "submitted",
+          "afterSignatureMs"
+        ],
+        [
+          "without-2",
+          "submitted",
+          "signatureMs"
+        ],
+        [
+          "without-2",
+          "submitted",
+          "completionMs"
+        ],
+        [
+          "without-3",
+          "offline image",
+          "throughAnswer"
+        ],
+        [
+          "without-3",
+          "offline image",
+          "wallMs"
+        ],
+        [
+          "without-3",
+          "submitted",
+          "signatureMs"
+        ],
+        [
+          "without-3",
+          "submitted",
+          "completionMs"
+        ],
+        [
+          "without-3",
+          "submitted",
+          "afterSignatureMs"
+        ]
+      ],
+      "program": "blake3:81111cd8c239840287f309be77ae518501559289ac11f9be8ccf95778342fb59",
+      "evaluated": 55
+    },
+    "selected": "control"
+  },
+  "eligible": false
+}

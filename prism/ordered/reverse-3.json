@@ -1,0 +1,66 @@
+{
+  "arm": "candidate",
+  "address": "blake3:91e9daa1949b28553a6a306eb5bc4de6373ac05fd7ea21519d428d0c6018ad46",
+  "before": {
+    "load": [
+      13.34,
+      13.11,
+      13.04
+    ],
+    "free": 16636944384,
+    "pressure": {
+      "cpu": 87881997639,
+      "memory": 5873143356,
+      "io": 14357478217
+    }
+  },
+  "after": {
+    "load": [
+      10.98,
+      12.47,
+      12.83
+    ],
+    "free": 19069927424,
+    "pressure": {
+      "cpu": 87889310090,
+      "memory": 5873419913,
+      "io": 14358788673
+    }
+  },
+  "wallMs": 59178.89563,
+  "chat": {
+    "offline": true,
+    "released": true,
+    "certificate": {
+      "catalog": "e0c114d5c926153bcab451829901bcacff03a8f0566e29fa636586fcc844d8cc",
+      "headers": "ea8a7ffc8bccbd06c08ca27be62f2e119258bc86a86897a50fb199ed7171961c",
+      "sources": [
+        {
+          "bytes": 15663161472,
+          "sha256": "f57df6375d82c4607ddd2ff8ce778849e74fdf74ec1717522860800f18e04fab"
+        },
+        {
+          "bytes": 2880064704,
+          "sha256": "7a6c7e6af0144161432a4b368edf4d366f5991f8ed586af75895af66e928f17e"
+        }
+      ]
+    },
+    "external": 0,
+    "modelRequests": 0,
+    "appCacheEntries": 296,
+    "storage": {
+      "otherEntries": 0,
+      "scratch": [
+        0
+      ],
+      "emptyDirectories": 1
+    },
+    "rowMs": 222.239692000001,
+    "appMs": 3077.646619,
+    "activationMs": 8801.902684,
+    "signatureMs": 39142.822047,
+    "completionMs": 45763.419129,
+    "visible": "lambda x: x * 3",
+    "requests": 76
+  }
+}
