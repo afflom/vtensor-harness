@@ -1,0 +1,1010 @@
+{
+  "decision": {
+    "eligible": false,
+    "missing": [
+      [
+        "independent",
+        "generation",
+        "elapsedMs"
+      ],
+      [
+        "independent",
+        "generation",
+        "wallMs"
+      ]
+    ],
+    "program": "blake3:293813553e30225f17fcc392cf5496105b1fb58280156b64c0d0afcadb1f8de6",
+    "evaluated": 13,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "selection": {
+    "commitment": "blake3:7f22645d3e3d75738e57270f0df85890024559093e80e36e9e8ff85801e34e17",
+    "initial": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 20419.820000052452,
+          "candidate": 20180.122500002384
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 29042.8352245,
+          "candidate": 28442.222284999996
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 12520.050000011921,
+          "candidate": 11037.600000023842
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 21035.6947005,
+          "candidate": 19343.3057305
+        }
+      ],
+      "regressions": [],
+      "promote": true,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 58085.670449
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 40360.24500000477
+            },
+            "build": {
+              "count": 2,
+              "ms": 14623.855000019073
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1900.3445699761505
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 42071.389401
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 22075.200000047684
+            },
+            "build": {
+              "count": 2,
+              "ms": 14897.84500002861
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1713.5664609237065
+            }
+          },
+          "less": true
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 2855147,
+            "memory": 326278,
+            "io": 1011240
+          },
+          {
+            "cpu": 3701750,
+            "memory": 26772,
+            "io": 84503
+          },
+          {
+            "cpu": 2943726,
+            "memory": 15751,
+            "io": 796266
+          },
+          {
+            "cpu": 3496926,
+            "memory": 47973,
+            "io": 632698
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 1158430,
+            "memory": 6585,
+            "io": 145521
+          },
+          {
+            "cpu": 1305503,
+            "memory": 11813,
+            "io": 35843
+          },
+          {
+            "cpu": 1644191,
+            "memory": 875640,
+            "io": 156255
+          },
+          {
+            "cpu": 1054093,
+            "memory": 19,
+            "io": 89838
+          }
+        ]
+      }
+    },
+    "independent": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 44817.69249999523,
+          "candidate": 29665.394999980927
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 58289.490461999994,
+          "candidate": 39271.74928049999
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 10622.370000004768,
+          "candidate": 11314.3125
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 18218.6622025,
+          "candidate": 19584.672792499998
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 116578.98092399999
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 59330.78999996185
+            },
+            "build": {
+              "count": 2,
+              "ms": 17085.269999980927
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2127.4385610572026
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 36437.324405
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 22628.625
+            },
+            "build": {
+              "count": 2,
+              "ms": 14899.200000047684
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1641.5205849523118
+            }
+          },
+          "less": false
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 3114950,
+            "memory": 418,
+            "io": 605801
+          },
+          {
+            "cpu": 3520830,
+            "memory": 115349,
+            "io": 40719
+          },
+          {
+            "cpu": 21685796,
+            "memory": 117336,
+            "io": 347914
+          },
+          {
+            "cpu": 10225013,
+            "memory": 1903,
+            "io": 302459
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 1115208,
+            "memory": 114,
+            "io": 31003
+          },
+          {
+            "cpu": 1060477,
+            "memory": 4037,
+            "io": 21924
+          },
+          {
+            "cpu": 1263561,
+            "memory": 820,
+            "io": 19172
+          },
+          {
+            "cpu": 1450954,
+            "memory": 66,
+            "io": 23735
+          }
+        ]
+      }
+    },
+    "combined": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 32618.756250023842,
+          "candidate": 24922.758749991655
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 43666.16284325,
+          "candidate": 33856.985782749995
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 11571.210000008345,
+          "candidate": 11175.956250011921
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 19627.1784515,
+          "candidate": 19463.9892615
+        }
+      ],
+      "regressions": [],
+      "promote": true,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 174664.651373
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 99691.03499996662
+            },
+            "build": {
+              "count": 4,
+              "ms": 31709.125
+            },
+            "bind": {
+              "count": 4,
+              "ms": 4027.783131033353
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 78508.713806
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 44703.825000047684
+            },
+            "build": {
+              "count": 4,
+              "ms": 29797.045000076294
+            },
+            "bind": {
+              "count": 4,
+              "ms": 3355.0870458760182
+            }
+          },
+          "less": true
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 2855147,
+            "memory": 326278,
+            "io": 1011240
+          },
+          {
+            "cpu": 3701750,
+            "memory": 26772,
+            "io": 84503
+          },
+          {
+            "cpu": 2943726,
+            "memory": 15751,
+            "io": 796266
+          },
+          {
+            "cpu": 3496926,
+            "memory": 47973,
+            "io": 632698
+          },
+          {
+            "cpu": 3114950,
+            "memory": 418,
+            "io": 605801
+          },
+          {
+            "cpu": 3520830,
+            "memory": 115349,
+            "io": 40719
+          },
+          {
+            "cpu": 21685796,
+            "memory": 117336,
+            "io": 347914
+          },
+          {
+            "cpu": 10225013,
+            "memory": 1903,
+            "io": 302459
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 1158430,
+            "memory": 6585,
+            "io": 145521
+          },
+          {
+            "cpu": 1305503,
+            "memory": 11813,
+            "io": 35843
+          },
+          {
+            "cpu": 1644191,
+            "memory": 875640,
+            "io": 156255
+          },
+          {
+            "cpu": 1054093,
+            "memory": 19,
+            "io": 89838
+          },
+          {
+            "cpu": 1115208,
+            "memory": 114,
+            "io": 31003
+          },
+          {
+            "cpu": 1060477,
+            "memory": 4037,
+            "io": 21924
+          },
+          {
+            "cpu": 1263561,
+            "memory": 820,
+            "io": 19172
+          },
+          {
+            "cpu": 1450954,
+            "memory": 66,
+            "io": 23735
+          }
+        ]
+      }
+    },
+    "promote": false,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "limits": {
+    "accepted": 190464,
+    "rejected": 12
+  },
+  "sites": {
+    "before": [
+      {
+        "symbol": "prism_compact_xxs",
+        "frame": 1104,
+        "copies": [
+          384
+        ],
+        "fills": [
+          304
+        ],
+        "body": "blake3:7973219aae81441061d53bd291b0c360516d0edd7bf6a063ca0a050b46f57843",
+        "loads": 3,
+        "stores": 3,
+        "dots": 2
+      },
+      {
+        "symbol": "prism_compact_s",
+        "frame": 1104,
+        "copies": [
+          384
+        ],
+        "fills": [
+          304
+        ],
+        "body": "blake3:c2b0c085b4bb72de54168035b86d48a2369256f235501ea01f256efa6d0eb2a0",
+        "loads": 3,
+        "stores": 3,
+        "dots": 2
+      }
+    ],
+    "after": [
+      {
+        "symbol": "prism_compact_xxs",
+        "frame": 1104,
+        "copies": [
+          384
+        ],
+        "fills": [
+          304,
+          80,
+          320
+        ],
+        "body": "blake3:88680966c78d368438ce5597d79c6b860fc1e7f2ca1c3cccb463403bcfd16531",
+        "loads": 9,
+        "stores": 5,
+        "dots": 3
+      },
+      {
+        "symbol": "prism_compact_s",
+        "frame": 1104,
+        "copies": [
+          384
+        ],
+        "fills": [
+          304,
+          80,
+          320
+        ],
+        "body": "blake3:d6b3853612943679e003702e82e84f77edd2c97cd6b1489316e521e6ea8d1f15",
+        "loads": 9,
+        "stores": 5,
+        "dots": 3
+      }
+    ],
+    "unit": 384,
+    "groups": 8,
+    "lanes": 256,
+    "capacity": 20
+  },
+  "oracle": {
+    "control": {
+      "cases": 231,
+      "copied": 363331584,
+      "operations": 295206912
+    },
+    "candidate": {
+      "cases": 231,
+      "copied": 273678336,
+      "operations": 295206912
+    }
+  },
+  "observed": {
+    "prefill": {
+      "demand": {
+        "physical": 11604590592,
+        "promised": 11604590592,
+        "extraCoordinates": 0,
+        "pricedProducts": 38525440,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 2422,
+          "publications": 232,
+          "pending": 19880,
+          "bindingCoefficients": 31064064,
+          "bindingProducts": 421816320,
+          "geometries": 232
+        },
+        "eliminatedByEquivalence": 1265448960,
+        "eliminatedByScope": 1533163520,
+        "replayedProducts": 154101760,
+        "executedProducts": 47289690112,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 1585152,
+            "products": 19980800
+          },
+          "s_direct": {
+            "coefficients": 508953600,
+            "products": 3547454464
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 5041671168,
+            "products": 18586878464
+          },
+          "xxs_calibration": {
+            "coefficients": 1441792,
+            "products": 18544640
+          },
+          "xxs_direct": {
+            "coefficients": 2897416192,
+            "products": 6145069056
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 3153522688,
+            "products": 18817660928
+          },
+          "publish": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "borrow": {
+            "coefficients": 0,
+            "products": 0
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 2079848960,
+          "shared": 6115344896
+        },
+        "products": {
+          "linear": 2079848960,
+          "shared": 35324690432
+        }
+      },
+      "linearBlocks": 8124410,
+      "sharedBlocks": 23888066
+    },
+    "generation": {
+      "demand": {
+        "physical": 8053063680,
+        "promised": 8053063680,
+        "extraCoordinates": 0,
+        "pricedProducts": 156672,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 72,
+          "publications": 9,
+          "pending": 199,
+          "bindingCoefficients": 1474560,
+          "bindingProducts": 1474560,
+          "geometries": 9
+        },
+        "eliminatedByEquivalence": 4423680,
+        "eliminatedByScope": 5271552,
+        "replayedProducts": 626688,
+        "executedProducts": 8053690368,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 87040,
+            "products": 87040
+          },
+          "s_direct": {
+            "coefficients": 109273088,
+            "products": 109273088
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 3426438144,
+            "products": 3426438144
+          },
+          "xxs_calibration": {
+            "coefficients": 69632,
+            "products": 69632
+          },
+          "xxs_direct": {
+            "coefficients": 734210048,
+            "products": 734210048
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 1908131840,
+            "products": 1908131840
+          },
+          "publish": {
+            "coefficients": 639631360,
+            "products": 639631360
+          },
+          "borrow": {
+            "coefficients": 1235222528,
+            "products": 1235222528
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 5334569984,
+          "shared": 0
+        },
+        "products": {
+          "linear": 5334569984,
+          "shared": 0
+        }
+      },
+      "linearBlocks": 20838164,
+      "sharedBlocks": 0
+    }
+  },
+  "work": {
+    "prefill": {
+      "compact": {
+        "blocks": 23888066,
+        "products": 35324690432,
+        "copyBytes": 395256576,
+        "streamed": 22858752,
+        "streamedProducts": 28270200320,
+        "avoided": 8777760768
+      },
+      "calibration": {
+        "blocks": 11212,
+        "products": 38368768,
+        "copyBytes": 834048,
+        "streamed": 9040,
+        "streamedProducts": 22487040,
+        "avoided": 3471360
+      }
+    },
+    "generation": {
+      "compact": {
+        "blocks": 0,
+        "products": 0,
+        "copyBytes": 0,
+        "streamed": 0,
+        "streamedProducts": 0,
+        "avoided": 0
+      },
+      "calibration": {
+        "blocks": 0,
+        "products": 0,
+        "copyBytes": 0,
+        "streamed": 0,
+        "streamedProducts": 0,
+        "avoided": 0
+      }
+    }
+  },
+  "clocks": {
+    "prefill": [
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7111.090000033379,
+        "throughLastPayloadMs": 4181.615,
+        "remainingMs": 15029.894999990463,
+        "otherMs": 1166.2254549761565
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 7602.0650000572205,
+        "throughLastPayloadMs": 3464.37,
+        "remainingMs": 17477.835000042916,
+        "otherMs": 781.5594828998619
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 8155.204999923706,
+        "throughLastPayloadMs": 4109.605,
+        "remainingMs": 15787.83000006199,
+        "otherMs": 707.2009660143085
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7512.764999985695,
+        "throughLastPayloadMs": 4310.705,
+        "remainingMs": 16838.030000014303,
+        "otherMs": 734.119114999994
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7067.495000004768,
+        "throughLastPayloadMs": 3923.835,
+        "remainingMs": 15649.419999995233,
+        "otherMs": 1083.480431
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 6914.959999918938,
+        "throughLastPayloadMs": 3431.48,
+        "remainingMs": 16779.635000009537,
+        "otherMs": 816.0819780715246
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 18085.16000008583,
+        "throughLastPayloadMs": 9783.365,
+        "remainingMs": 59640.90499998093,
+        "otherMs": 1127.3939459332323
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 10017.774999976158,
+        "throughLastPayloadMs": 6221.88,
+        "remainingMs": 33535.654999966624,
+        "otherMs": 1043.9581300572027
+      }
+    ],
+    "generation": [
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7561.575000047684,
+        "throughLastPayloadMs": 2583.005,
+        "remainingMs": 8489.81000005722,
+        "otherMs": 1002.4195788950965
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 7529.3099999427795,
+        "throughLastPayloadMs": 2541.235,
+        "remainingMs": 9083.529999985694,
+        "otherMs": 678.865185071525
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 8084.22000002861,
+        "throughLastPayloadMs": 3366.93,
+        "remainingMs": 10048.405000038147,
+        "otherMs": 738.8942159332437
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7336.2699999809265,
+        "throughLastPayloadMs": 2510.555,
+        "remainingMs": 8491.829999990463,
+        "otherMs": 711.14688202861
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7284.6050000190735,
+        "throughLastPayloadMs": 2498.975,
+        "remainingMs": 8576.750000023841,
+        "otherMs": 977.8248229570818
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 6967.475000023842,
+        "throughLastPayloadMs": 2383.13,
+        "remainingMs": 8063.355000014305,
+        "otherMs": 689.39246696185
+      },
+      {
+        "module": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+        "readyMs": 6871.460000038147,
+        "throughLastPayloadMs": 2345.725,
+        "remainingMs": 8452.529999995231,
+        "otherMs": 664.2569379666238
+      },
+      {
+        "module": "0dc58ae770d12ec35ed0fe822b750bef0dd84399c166f3ffc79eea42b6db7c52",
+        "readyMs": 7614.59500002861,
+        "throughLastPayloadMs": 2497.185,
+        "remainingMs": 9055.714999976159,
+        "otherMs": 663.69576199523
+      }
+    ]
+  },
+  "withheld": {
+    "prefill": [
+      [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 36510.94000001749,
+          "candidate": 26826.508333325386
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 48446.27396333333,
+          "candidate": 35979.70589199999
+        }
+      ],
+      [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 36859.196666677795,
+          "candidate": 26180.766666650772
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 48634.93680233333,
+          "candidate": 35344.10800533333
+        }
+      ],
+      [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 36754.636666695274,
+          "candidate": 26705.92666665713
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 48907.49813166666,
+          "candidate": 35901.237566666656
+        }
+      ],
+      [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 20350.251666704815,
+          "candidate": 19977.833333333332
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 28675.942475666667,
+          "candidate": 28202.891667
+        }
+      ]
+    ],
+    "generation": [
+      [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 11553.358333349228,
+          "candidate": 11210.336666663488
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 19558.591207,
+          "candidate": 19406.382489
+        }
+      ],
+      [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 10956.501666665077,
+          "candidate": 11233.813333352407
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 18756.75486333333,
+          "candidate": 19602.051721333333
+        }
+      ],
+      [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 11946.118333339691,
+          "candidate": 11209.366666674614
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 20135.120446333334,
+          "candidate": 19505.934074333334
+        }
+      ],
+      [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 3,
+          "control": 11828.861666679382,
+          "candidate": 11050.308333357176
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 3,
+          "control": 20058.247289333332,
+          "candidate": 19341.588761333333
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "plan": {
+    "laws": {
+      "prepare": "blake3:e0aec69849b19836cc319bc6f216cf8bfb1e3553c1d44add0d796568e166b13a",
+      "apply": "blake3:0081234866f8268c4a8c0ab4222cdc034000a00294d172bea2d68f2a4da40d24",
+      "finish": "blake3:7f1869c2f69660dc84fd93b8866cdedb61a62908b44f53217ba0230d675f94b7"
+    },
+    "relation": {
+      "program": "blake3:023e28fd928d6fb54356e3e689d1f25e875d8a0f704156a23f7910c01db6f918",
+      "scope": {
+        "workers": [
+          0
+        ],
+        "carriers": [
+          {
+            "slot": 2,
+            "update": 1,
+            "settle": 2,
+            "private": [
+              1
+            ],
+            "ordered": [
+              2
+            ]
+          }
+        ],
+        "reads": [
+          {
+            "slot": 0,
+            "step": 0,
+            "port": 0,
+            "shape": [
+              0,
+              2
+            ],
+            "sharedOver": [
+              1
+            ]
+          }
+        ],
+        "writes": [
+          [
+            1,
+            0
+          ]
+        ],
+        "lease": {
+          "slot": 0,
+          "axes": [
+            0
+          ]
+        }
+      },
+      "admission": "blake3:d5cfab7ebf671b91b165d8b78b7e5b2aa6a15d56e8acada44577cc89ad137541",
+      "price": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae"
+    },
+    "placement": {
+      "graph": "blake3:a84ceca3f577aedac504e17ff7bbdc5592c559ffdefe0476bd65d2032a0fe23c",
+      "layout": {
+        "rows": 16,
+        "columns": 16,
+        "align": 16,
+        "pointer": 4,
+        "scalar": 4
+      },
+      "grant": {
+        "bytes": 1216,
+        "area": 256
+      },
+      "width": 76,
+      "heights": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        9,
+        8,
+        8,
+        7,
+        7,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "host": "blake3:5644fa1b6dd2ef59645a335342ffcefd3b2eb0fae8632fc549e01d892ea15ada",
+  "source": "blake3:4e7d8f427f808b53e1119e56cacaed2c342cadb9616bcd4790ef62e401536fe1",
+  "dispatcher": "blake3:6215bc0f29a3562694f24007ba58c6da71a0c92aff6d4a43b3cfa0c01ef366f5",
+  "rows": "blake3:cee90de28c617df0166d48b71309ce0998266ee026e3feddcb7bf5d365d44610",
+  "linear": {
+    "source": "blake3:4da3e5c975469b580b71baadb35e3e10bb433e9c1bb03591982958d668ae5ebb",
+    "target": "blake3:571aa759ce9412a12e39da8cbccca186591ee7115ddacfdb0a6edc1a1f3855b7",
+    "admission": "blake3:d5cfab7ebf671b91b165d8b78b7e5b2aa6a15d56e8acada44577cc89ad137541",
+    "decision": "blake3:149301ca15c06bd28cd72c21ba5570e0b4fa9ec8237035e2cb2b4a5c22a6128c",
+    "independent": [
+      1
+    ],
+    "grid": "blake3:d70b9f15fd7df4e80140801eb31e712045dd3e983e4d908100fdb2c1ba30da39",
+    "integer": "blake3:4d878cbd9a1342bc34cdb3b78c8bdadd42cba5e6e7e79f7289db16cfc0e2d962",
+    "bounds": {
+      "bits": 32,
+      "stages": [
+        [
+          "-62",
+          "62"
+        ],
+        [
+          "-1922",
+          "1922"
+        ],
+        [
+          "-246016",
+          "246016"
+        ],
+        [
+          "-7872512",
+          "7872512"
+        ],
+        [
+          "-62980096",
+          "62980096"
+        ]
+      ]
+    },
+    "groups": 8,
+    "lanes": 32,
+    "producer": "blake3:0bd4c79387afb76ca3114dfdbaa0ce37df8835e62c35ce58c8305fe1218421f8",
+    "consumer": "blake3:008e8a4c226a77b61acb1406fafe5d09d712cc7446747c8f97fd706ce6db8f82",
+    "predicate": {
+      "lines": [
+        "let s1=columns.len() == 1;"
+      ],
+      "outputs": [
+        "s1"
+      ]
+    },
+    "predecessor": "blake3:634fcd8c233c85260d40ca5301f6be37789222f89623f10bb5fc32ae45d677b7",
+    "read": "blake3:368d125818db295c815d5fa34a1346a4abbf181a9514d55b08e2c4e347b8df78",
+    "write": "blake3:70a97b9fe3312c29993ab0584d83c443f77e81a675ac2dc0632a502f74632a5c"
+  }
+}

@@ -1,0 +1,452 @@
+{
+  "lifetime": {
+    "view": {
+      "program": "blake3:023e28fd928d6fb54356e3e689d1f25e875d8a0f704156a23f7910c01db6f918",
+      "partition": [
+        0
+      ],
+      "step": 0,
+      "axes": [
+        0,
+        2
+      ],
+      "uses": [
+        {
+          "step": 1,
+          "over": [
+            1
+          ]
+        }
+      ],
+      "last": 1
+    },
+    "key": "blake3:870b089df9861aa4ea98bc1b16f298dc14e67111ce4b3f41f5e0ca893b4fccb1"
+  },
+  "order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "prior": "blake3:57dc1a61f94d12cc32085c4aff4f70f92a59993f8ffb057987b8ae8291d7f8dc",
+  "admission": "blake3:d5cfab7ebf671b91b165d8b78b7e5b2aa6a15d56e8acada44577cc89ad137541",
+  "integer": "blake3:4d878cbd9a1342bc34cdb3b78c8bdadd42cba5e6e7e79f7289db16cfc0e2d962",
+  "groups": 8,
+  "lanes": 32,
+  "unit": "blake3:149301ca15c06bd28cd72c21ba5570e0b4fa9ec8237035e2cb2b4a5c22a6128c",
+  "before": "blake3:571aa759ce9412a12e39da8cbccca186591ee7115ddacfdb0a6edc1a1f3855b7",
+  "after": "blake3:96d443c6007c8e832bcff0b06997ab3d1173a596676d170a237ab48f8d598403",
+  "borrow": "blake3:e645a0b7b1063b914aae079c3d7ec6cbea64c5ffb297393626c07692088c3095",
+  "plan": {
+    "program": "blake3:f0331abe4cf852f80475689ee6780f241d1242ac111f698bd9c02c31c011594d",
+    "layout": {
+      "vector": 16,
+      "coefficient": 3,
+      "carry": 1
+    },
+    "capacity": 20,
+    "group": 48,
+    "partial": 16,
+    "lowering": {
+      "lines": [
+        "let s4=columns.len().min($span) * 16usize;",
+        "let s5=48 + s4;",
+        "let s6=8 * 48usize;",
+        "let s7=s5 < s6;"
+      ],
+      "outputs": [
+        "s7",
+        "s6",
+        "s5"
+      ]
+    },
+    "prices": [
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 64
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 80
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 96
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 112
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 128
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 144
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 160
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 176
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 192
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 208
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 224
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 240
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 256
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 272
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 288
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 304
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 320
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 336
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 352
+      },
+      {
+        "stream": true,
+        "resident": 384,
+        "streamed": 368
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 384
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 400
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 416
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 432
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 448
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 464
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 480
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 496
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 512
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 528
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 544
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 560
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 576
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 592
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 608
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 624
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 640
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 656
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 672
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 688
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 704
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 720
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 736
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 752
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 768
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 784
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 800
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 816
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 832
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 848
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 864
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 880
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 896
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 912
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 928
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 944
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 960
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 976
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 992
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1008
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1024
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1040
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1056
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1072
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1088
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1104
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1120
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1136
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1152
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1168
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1184
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1200
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1216
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1232
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1248
+      },
+      {
+        "stream": false,
+        "resident": 384,
+        "streamed": 1264
+      }
+    ],
+    "predecessor": "blake3:57dc1a61f94d12cc32085c4aff4f70f92a59993f8ffb057987b8ae8291d7f8dc"
+  },
+  "rows": "blake3:c8e9638b6a7ebcd4d958c31dde8f5be1b5ebaec9b9da17003be59e2b0aaeebfb"
+}
