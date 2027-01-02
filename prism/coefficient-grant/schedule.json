@@ -1,0 +1,76 @@
+{
+  "charges": [
+    {
+      "name": "prism_q4_k",
+      "prices": {
+        "group": {
+          "shapes": 8,
+          "baseline": 35.08331050000288,
+          "execution": 29.249303000003238
+        },
+        "block": {
+          "shapes": 8,
+          "baseline": 35.45773949999784,
+          "execution": 31.4980644999996
+        }
+      },
+      "decision": {
+        "eligible": true,
+        "missing": [],
+        "program": "blake3:084192974d7a8b61851716f98936076222d25a1b1f8b5cc7a6edaae8fd22fdd2",
+        "evaluated": 4
+      }
+    },
+    {
+      "name": "prism_q5_k",
+      "prices": {
+        "group": {
+          "shapes": 3,
+          "baseline": 442.6002790000002,
+          "execution": 387.1174954999997
+        },
+        "block": {
+          "shapes": 3,
+          "baseline": 442.5445100000006,
+          "execution": 415.4561374999994
+        }
+      },
+      "decision": {
+        "eligible": true,
+        "missing": [],
+        "program": "blake3:da7004bee49575ecd42eaa3892b0772eef62325c1c9ee45bfa46ccff5e332a0c",
+        "evaluated": 4
+      }
+    },
+    {
+      "name": "prism_q6_k",
+      "prices": {
+        "group": {
+          "shapes": 2,
+          "baseline": 6.745132000000922,
+          "execution": 8.524598500001048
+        },
+        "block": {
+          "shapes": 2,
+          "baseline": 7.082320499999696,
+          "execution": 5.859336999999869
+        }
+      },
+      "decision": {
+        "eligible": true,
+        "missing": [],
+        "program": "blake3:c116de9377bfbbd3e367184e7b95cbcff6170b9d0a18355c5041d432b32b096a",
+        "evaluated": 4
+      }
+    }
+  ],
+  "order": {
+    "AffineFour": "group",
+    "AffineFive": "group",
+    "SignedSix": "block"
+  },
+  "observations": [
+    "blake3:c7d8e49bb556d41817e89e090a6dd4610b39e7e3acff5998f1314c5cd01d91d8",
+    "blake3:a07e69f8b374f2a16e6ee974cf558e42eb51208152b49f809541210e2fffdb26"
+  ]
+}
