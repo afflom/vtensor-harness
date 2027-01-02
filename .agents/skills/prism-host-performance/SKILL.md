@@ -49,6 +49,11 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/reader-join/installed.mjs` to include the [browser publication comparison](../../../prism/reader-join/README.md).
+Check the selected executable before reusing a timing baseline. A reader
+retiring a descriptor can notify its owner independently of the team that
+will consume its replacement. Price the complete request in both orders.
+
 Run `node tools/scoped-operand/review.mjs` for the [linked comparison](../../../prism/scoped-operand/README.md).
 Before qualifying another lowering, bind the proposed effects to the observed
 operation names and exclusive clock components through

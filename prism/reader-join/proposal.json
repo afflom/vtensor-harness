@@ -1,0 +1,12 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "owner": ["bind", "platform", "release"],
+    "issued": ["disclose", "owner", "route", "storage", "authority"],
+    "lastUse": ["drain", "reader", "arrival"],
+    "published": ["publish", "issued", "lastUse"],
+    "observed": ["consume", "published", "route", "oracle", "failure"],
+    "trial": ["price", "observed", "clock", "comparison"]
+  },
+  "output": "trial"
+}

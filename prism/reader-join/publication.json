@@ -1,0 +1,18 @@
+{
+  "input": "blake3:6215bc0f29a3562694f24007ba58c6da71a0c92aff6d4a43b3cfa0c01ef366f5",
+  "output": "blake3:c250a38c645dd79dab6172b8d04a813db61f47907567987f03d45e4cc77732c7",
+  "program": "blake3:949393938ae8804410022c34242742e3c403e4b161190a202cca5b8a18ed57d0",
+  "primitives": {
+    "arrival": "int n_passed = atomic_load_explicit(&tp->n_barrier_passed, memory_order_relaxed);\n\n    // enter barrier (full seq-cst fence)\n    int n_barrier = atomic_fetch_add_explicit(&tp->n_barrier, 1, memory_order_seq_cst);\n\n",
+    "parked": "while (atomic_load_explicit(&tp->n_barrier_passed, memory_order_relaxed) == n_passed) {\n        __builtin_wasm_memory_atomic_wait32((int *) &tp->n_barrier_passed, n_passed, -1);\n    }\n\n    // exit barrier (full seq-cst fence)\n    // TSAN doesn't support standalone fence yet, we use a dummy read-modify-write instead\n    #ifdef GGML_TSAN_ENABLED\n    atomic_fetch_add_explicit(&tp->n_barrier_passed, 0, memory_order_seq_cst);\n    #else\n    atomic_thread_fence(memory_order_seq_cst);\n    #endif",
+    "participants": "n_threads - 1",
+    "step": "1",
+    "wake": "__builtin_wasm_memory_atomic_notify((int *) &tp->n_barrier, 1);",
+    "wait": "__builtin_wasm_memory_atomic_wait32((int *) &tp->n_barrier, readers, -1);",
+    "source": "blake3:0774d1a809b42e61583c1164d0bc2e43f4e8e605140e26aadefbcbca265a3f1e"
+  },
+  "owner": "blake3:000580fb0a2d07a7634170016ecddda3c088f3d9c6c3c900cea270092a436941",
+  "selection": "blake3:905f89d86fbe2cfcd893f2ae618be6e6e3ce754b4253ac6e3cc5a0b695466fab",
+  "setup": "blake3:ab47c45916254a772818eb6f3678d34a4b82ef4bd716c846ee1b05cbe3a49e9e",
+  "layout": "blake3:8454cc87357550853572ef312a7e098e4d516c74e185eef95e767f1740e1c21a"
+}
