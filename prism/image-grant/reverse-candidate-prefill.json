@@ -1,0 +1,114 @@
+{
+  "arm": "candidate",
+  "task": "prefill",
+  "counters": {
+    "dictionaryTransfers": 120,
+    "dictionaryReuses": 1323,
+    "dictionarySelections": 1443,
+    "grantBatches": 40,
+    "relatedGrants": 80,
+    "firstSelections": 120,
+    "siblingIssuedBytes": 226492416,
+    "siblingJoinedBytes": 226492416,
+    "siblingWithdrawnBytes": 0,
+    "proofJobs": 11067,
+    "sharedProofJobs": 1221,
+    "sharedProofBytes": 518578176,
+    "peerViews": 9269,
+    "peerViewBytes": 3936526336,
+    "localUniqueBytes": 4702642176,
+    "localBytes": 4702642176,
+    "poolPlanMicros": 136126,
+    "poolRetiredBytes": 3344965632,
+    "proofLanes": 7,
+    "concurrentProofJobs": 8898,
+    "demandProofJobs": 371,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 11731,
+    "operandDrains": 11731,
+    "routeMacs": 47135588352,
+    "routeCoefficients": 11604590592,
+    "transportColumns": 44952,
+    "transportWaitMicros": 3268185,
+    "transportLeadMicros": 6510315,
+    "operandPlaceMicros": 1215585,
+    "operandEarlyBytes": 4702642176,
+    "poolCapacityBytes": 1373057032,
+    "poolPeakBytes": 1368854192,
+    "hashMicros": 6235770,
+    "waitMicros": 2444380
+  },
+  "volume": true,
+  "binding": "blake3:1f08602afe8f06f53e664019f01e7e0e005add31310fb9cf87ca83e2e407e0aa",
+  "before": {
+    "load": [
+      10.76,
+      9.15,
+      10.68
+    ],
+    "freeBytes": 19651678208
+  },
+  "after": {
+    "load": [
+      8.39,
+      8.74,
+      10.48
+    ],
+    "freeBytes": 20932153344
+  },
+  "wallMs": 33402.553662,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 4306.914999961853,
+  "verifyMs": 2523.360000014305,
+  "loadMs": 5932.97000002861,
+  "readyMs": 12892.134999990463,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 19715.695000052452,
+  "workers": 12,
+  "usage": {
+    "prompt": 48,
+    "cached": 0,
+    "prefill": 48,
+    "generated": 1,
+    "remaining": 0
+  },
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ]
+  ],
+  "sourceBytes": 4743311484,
+  "runtimePeakBytes": 2921844728,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 11067,
+  "unconfirmed": 0
+}

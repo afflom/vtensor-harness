@@ -1,0 +1,429 @@
+{
+  "results": {
+    "forward": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 33407.091481
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 19695.615000009537
+            },
+            "build": {
+              "count": 1,
+              "ms": 12214.299999952316
+            },
+            "bind": {
+              "count": 1,
+              "ms": 720.289987038148
+            }
+          },
+          "less": true
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 61389.881893
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 45132.104999899864
+            },
+            "build": {
+              "count": 1,
+              "ms": 11737.210000038147
+            },
+            "bind": {
+              "count": 1,
+              "ms": 894.7411740619864
+            }
+          },
+          "less": true
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 20914.605000019073,
+          "candidate": 19695.615000009537
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 33407.091481,
+          "candidate": 32630.204987
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 47401.81999993324,
+          "candidate": 45132.104999899864
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 61389.881893,
+          "candidate": 57764.056174
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 30606.80999994278,
+          "candidate": 28849.774999976158
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 16795.009999990463,
+          "candidate": 16282.329999923706
+        }
+      ]
+    },
+    "reverse": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 33938.800112
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 19715.695000052452
+            },
+            "build": {
+              "count": 1,
+              "ms": 12892.134999990463
+            },
+            "bind": {
+              "count": 1,
+              "ms": 794.7236619570831
+            }
+          },
+          "less": true
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 1,
+              "ms": 55485.808644
+            },
+            "lookup": {
+              "count": 1,
+              "ms": 41738.985000014305
+            },
+            "build": {
+              "count": 1,
+              "ms": 12282.25
+            },
+            "bind": {
+              "count": 1,
+              "ms": 771.8532079856959
+            }
+          },
+          "less": true
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 20470.615000009537,
+          "candidate": 19715.695000052452
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 33938.800112,
+          "candidate": 33402.553662
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 1,
+          "control": 43047.580000042915,
+          "candidate": 41738.985000014305
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 1,
+          "control": 55485.808644,
+          "candidate": 54793.088208
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 1,
+          "control": 29317.519999980927,
+          "candidate": 28689.210000038147
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 1,
+          "control": 13730.060000061989,
+          "candidate": 13049.774999976158
+        }
+      ]
+    },
+    "combined": {
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 67345.89159300001
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 39411.31000006199
+            },
+            "build": {
+              "count": 2,
+              "ms": 25106.43499994278
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1515.013648995231
+            }
+          },
+          "less": true
+        },
+        "stream": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 116875.69053699999
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 86871.08999991417
+            },
+            "build": {
+              "count": 2,
+              "ms": 24019.460000038147
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1666.5943820476823
+            }
+          },
+          "less": true
+        }
+      },
+      "endpoints": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 20692.610000014305,
+          "candidate": 19705.655000030994
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 33672.945796500004,
+          "candidate": 33016.3793245
+        },
+        {
+          "workload": "stream",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 45224.69999998808,
+          "candidate": 43435.544999957085
+        },
+        {
+          "workload": "stream",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 58437.845268499994,
+          "candidate": 56278.572191
+        },
+        {
+          "workload": "stream",
+          "clock": "firstMs",
+          "pairs": 2,
+          "control": 29962.164999961853,
+          "candidate": 28769.492500007153
+        },
+        {
+          "workload": "stream",
+          "clock": "afterFirstMs",
+          "pairs": 2,
+          "control": 15262.535000026226,
+          "candidate": 14666.052499949932
+        }
+      ]
+    }
+  },
+  "gate": {
+    "eligible": true,
+    "missing": [],
+    "program": "blake3:7c9f9ec0ef22ec59dc1b6256f0dce513a0e02079b0f36138b357080315c108eb",
+    "evaluated": 25
+  },
+  "ledger": [
+    {
+      "phase": "forward",
+      "task": "prefill",
+      "arm": "candidate",
+      "localProofs": 639,
+      "repeatedReads": 0,
+      "localProofBytes": 272179200,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 1159,
+      "readPeerProofs": 9269,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844768,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "forward",
+      "task": "prefill",
+      "arm": "control",
+      "localProofs": 634,
+      "repeatedReads": 0,
+      "localProofBytes": 269189120,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 702,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844744,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "forward",
+      "task": "stream",
+      "arm": "candidate",
+      "localProofs": 856,
+      "repeatedReads": 3526,
+      "localProofBytes": 367247360,
+      "repeatedBytes": 1486585856,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1693,
+      "readPeerProofs": 12019,
+      "retiredBytes": 6450659572,
+      "transportBytes": 7755928082,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974632,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "forward",
+      "task": "stream",
+      "arm": "control",
+      "localProofs": 896,
+      "repeatedReads": 3771,
+      "localProofBytes": 382910464,
+      "repeatedBytes": 1588469760,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1195,
+      "readPeerProofs": 12477,
+      "retiredBytes": 6702891542,
+      "transportBytes": 7857811986,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974712,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "reverse",
+      "task": "prefill",
+      "arm": "control",
+      "localProofs": 628,
+      "repeatedReads": 0,
+      "localProofBytes": 266043392,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 708,
+      "readPeerProofs": 9731,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844656,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "reverse",
+      "task": "prefill",
+      "arm": "candidate",
+      "localProofs": 577,
+      "repeatedReads": 0,
+      "localProofBytes": 247537664,
+      "repeatedBytes": 0,
+      "otherBytes": 40669308,
+      "placedPeerProofs": 1221,
+      "readPeerProofs": 9269,
+      "retiredBytes": 3344965632,
+      "transportBytes": 4743311484,
+      "numericalMacs": 47135588352,
+      "peakRuntimeBytes": 2921844728,
+      "peakPoolBytes": 1368854192
+    },
+    {
+      "phase": "reverse",
+      "task": "stream",
+      "arm": "control",
+      "localProofs": 938,
+      "repeatedReads": 3708,
+      "localProofBytes": 402079744,
+      "repeatedBytes": 1560969216,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1151,
+      "readPeerProofs": 12479,
+      "retiredBytes": 6622675478,
+      "transportBytes": 7830311442,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974664,
+      "peakPoolBytes": 1368935696
+    },
+    {
+      "phase": "reverse",
+      "task": "stream",
+      "arm": "candidate",
+      "localProofs": 886,
+      "repeatedReads": 3510,
+      "localProofBytes": 379240448,
+      "repeatedBytes": 1479426048,
+      "otherBytes": 78451218,
+      "placedPeerProofs": 1609,
+      "readPeerProofs": 12073,
+      "retiredBytes": 6400942188,
+      "transportBytes": 7748768274,
+      "numericalMacs": 85714796544,
+      "peakRuntimeBytes": 2921974584,
+      "peakPoolBytes": 1368935696
+    }
+  ],
+  "selected": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "c0dc6061af883fda43c2e77f77384215dabffb67d7d7b665ce4266485e455d06",
+    "workerSha256": "9a0e254e2b249a1c3ffe1cb1f0f2e2358f3cb97b2e4a8002d25d5ec1c763427f"
+  }
+}

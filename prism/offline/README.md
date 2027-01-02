@@ -4,6 +4,18 @@ Prism can run from a transferred directory containing the app and the exact enco
 
 Run `python3 start.py` in the bundle. Click **Open Prism folder** and select the **model** subfolder. The first click can reload the page to activate the service worker. In that case click the button again. When the app says **Running locally**, send a message. On reload, select the folder again. The [Pages app](https://afflom.github.io/vtensor-harness/) can also open this same **model** folder. The public site delivers the software separately. It does not contain the model parameters.
 
+## Verify a transfer before retiring source files
+
+Run this from the matching **trusted release checkout** on the receiving machine. Point it at the whole bundle, one level above the model folder.
+
+```sh
+node tools/image/check-bundle.mjs "$BUNDLE"
+```
+
+The [verifier](../../tools/image/check-bundle.mjs) compares the launcher and all served files with the release. It checks the image directory, headers and every operand by hashing both logical shards in source order. It uses no network, creates no checkpoint files and ignores the supplied certificate. The printed `key` identifies the program and verified model together. Compare it across transfers. Changing directories preserves the key.
+
+This is a full read at transfer time. Chat startup still verifies only what it needs. The key excludes unserved documentation, the assigned loopback port and regions of the image outside the browser's operand domain. It does not certify firmware or subsequent changes. Use a stable copy while checking and keep independent recovery media.
+
 ## Build directly from the download stream
 
 On the build machine, use the release checkout with its Node dependencies and Python 3.11 or newer. Supply a new bundle path on a volume that can hold the image, metadata and app. Run the following from the repository root.
@@ -56,7 +68,7 @@ The original GGUF files are unnecessary for browser inference once the following
 
 A digest identifies data. It cannot supply missing learned coefficients. These files preserve the full 18,543,226,176 bytes of logical input. The table shows file lengths. Allocated blocks depend on sparse file support and sharing. None of these numbers measures working memory.
 
-Recheck the transferred model with `node tools/image/check.mjs "$BUNDLE/model"` from a trusted release checkout. This ignores the bundled certificate. Before retiring source files, verify an independent backup and check whether other consumers need them. This verifies recovery of checkpoint data only. The full installed application and every future read require their own integrity and authorization checks.
+For a model-only transfer, check it with `node tools/image/check.mjs "$BUNDLE/model"` from a trusted release checkout. This ignores the bundled certificate. Before retiring source files, verify an independent backup and check whether other consumers need them. This verifies recovery of checkpoint data only. The full installed application and every future read require their own integrity and authorization checks.
 
 ## Recover ordinary checkpoint files
 
@@ -70,6 +82,8 @@ node tools/image/recover.mjs "$BUNDLE/model" "$NEW_CHECKPOINT_DIR"
 The [streamed recovery](restored.json) used the real package without a second full-size output. The disk round trip used test fixtures. All offsets use positional I/O. Node 22.23.2 on the qualification host exposed only 1,371,734,016 bytes of the 18,551,603,200-byte image through its file-backed Blob API. The recovery command avoids that interface.
 
 ## Evidence
+
+The [full bundle check](../image-grant/delivery.json) covers the released app, launcher and both logical checkpoint digests. The [offline browser comparison](../image-grant/README.md) measured the cost of preparing related projections across separate logical files.
 
 The [image-only numerical comparison](../grid-translation/README.md) checked 9,225,216 linked row outputs and ran eight fresh Chromium requests with an empty checkpoint directory. The packaged model supplied all tested operands. The released browser worker remains selected.
 
