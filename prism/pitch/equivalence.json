@@ -1,0 +1,122 @@
+{
+  "checkpoint": {
+    "type": "uor.flow-run.v1",
+    "specVersion": "1.63.0",
+    "admissionKernelVersion": "7.9.0",
+    "flowId": "flow-default",
+    "state": "Queued",
+    "credits": 4,
+    "minCredits": 1,
+    "maxCredits": 8,
+    "consecutiveFailures": 0,
+    "circuitBreakerOpen": false,
+    "retryAfterSec": 0,
+    "stepIndex": 0,
+    "confirmedCount": 0,
+    "totalSteps": 8,
+    "steps": [
+      {
+        "id": "source",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:af1a4705e7b4e2eb4bafa8df6f955d4c603bf13a727052867e2825b1ae076db9",
+        "idempotencyKey": "blake3:ddc5fe2c376c9cb04fa80b9eeb86badf7e5e8ae427933763f3b3a8aba3a5e6cc",
+        "attempts": 0
+      },
+      {
+        "id": "placement",
+        "state": "Queued",
+        "requires": [
+          "source"
+        ],
+        "payloadKappa": "blake3:a2b4603740060fb88542731ac29983cd532cd1af87edb4326090e67379df5313",
+        "idempotencyKey": "blake3:ca765b202912c39719d1be32fe3cd7e1a10cd3215f67514c4eecefee88c3c3c5",
+        "attempts": 0
+      },
+      {
+        "id": "provider",
+        "state": "Queued",
+        "requires": [
+          "placement"
+        ],
+        "payloadKappa": "blake3:ca5a66653c7b0d284dc9cdebbb5dac45d0979aaaef9bdee3dd0f9142da634289",
+        "idempotencyKey": "blake3:2d86f2234c44b715a0a8b6a590d0624225f12fcb45efa59d1fe61f69357ac55d",
+        "attempts": 0
+      },
+      {
+        "id": "lifecycle",
+        "state": "Queued",
+        "requires": [
+          "provider"
+        ],
+        "payloadKappa": "blake3:f81bdb97a95a057b0d4d7bb37ddc02e1b2400d026b5f16d50f0882945de898ed",
+        "idempotencyKey": "blake3:b9d8f9012a934b428b95571d4d9eb1a62df413582ae62fde3ba6f5914ce38846",
+        "attempts": 0
+      },
+      {
+        "id": "integrity",
+        "state": "Queued",
+        "requires": [
+          "provider"
+        ],
+        "payloadKappa": "blake3:61a7baab680c07b33be4ea04e655609047ae8aaf9fbbb415ac946ef2fbeaf0e1",
+        "idempotencyKey": "blake3:170aab0aebfe10591a64282745e3117f53554a275e7162f419b090e444c24b1c",
+        "attempts": 0
+      },
+      {
+        "id": "withdraw",
+        "state": "Queued",
+        "requires": [
+          "provider"
+        ],
+        "payloadKappa": "blake3:c7cb1c606fbebbd477686d9095faecc039a3d4f6c51028c6f46a30ca8e8f1411",
+        "idempotencyKey": "blake3:9e02440728de056497877cfde63e48f18f0460ae5bdd2d45cffd5057967722e8",
+        "attempts": 0
+      },
+      {
+        "id": "streams",
+        "state": "Queued",
+        "requires": [
+          "provider"
+        ],
+        "payloadKappa": "blake3:efbfc247a26bdf47af4eb2f060d26fed2fbbc21e0b439e689fbd9aac33857c85",
+        "idempotencyKey": "blake3:81ebf117fb3bdcff53efd649e8382f35d199b79032ab69db97253c7a11cda8dc",
+        "attempts": 0
+      },
+      {
+        "id": "comparison",
+        "state": "Queued",
+        "requires": [
+          "streams",
+          "withdraw",
+          "lifecycle",
+          "integrity"
+        ],
+        "payloadKappa": "blake3:61d89baed0b0c98b6422dd01323120b54319b3931aca8612a449ce6f5dac1378",
+        "idempotencyKey": "blake3:7547b51fcb49880ffe7028a7f92abd06e1307dff52107fa56c56d67878eaa6a5",
+        "attempts": 0
+      }
+    ],
+    "dispatchedStepIds": [],
+    "blockedByBarrier": [],
+    "checkpointKappa": "blake3:3dffdb837be60324c9583b78bb0b9903d9c50c1272de0b712fd35afecffd9f23",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.63.0",
+      "graphqlOp": "createFlowRun",
+      "mediaType": "application/json",
+      "sourceModelKappa": "blake3:3dffdb837be60324c9583b78bb0b9903d9c50c1272de0b712fd35afecffd9f23",
+      "outputBlake3": "blake3:3dffdb837be60324c9583b78bb0b9903d9c50c1272de0b712fd35afecffd9f23",
+      "target": "uor://uor/runtime/flow-control",
+      "emissionTagSha256": "6089effb233b005ba942c9e8303e47a5c6ec0ca079b62c2b93391257c74d31ff"
+    }
+  },
+  "verification": {
+    "verified": true,
+    "contradictions": [],
+    "admissionKernelVersion": "7.9.0"
+  }
+}
