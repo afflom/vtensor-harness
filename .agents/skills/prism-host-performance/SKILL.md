@@ -49,6 +49,12 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/radix-support/review.mjs` for [ordered reductions](../../../prism/radix-support/README.md).
+Distinguish coordinates written, final nonzero cells, and products needed
+to find the coordinates. Keep the untimed observer separate from ordinary
+inference. Charge integer work and the lifetime of each chunk independently
+of transport. Compare both launch orders against the released arithmetic.
+
 Run `node tools/transport-credit/review.mjs` for [transport ownership](../../../prism/transport-credit/README.md).
 Reserve outstanding checks of the active group before borrowing idle ports.
 A transport release never supplies a numerical destination. Measure the

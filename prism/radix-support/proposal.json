@@ -1,0 +1,12 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "host": ["bind", "platform", "release"],
+    "cells": ["project", "host", "producer", "coordinates"],
+    "image": ["union", "cells", "extent"],
+    "ordered": ["enumerate", "image", "consumer"],
+    "checked": ["observe", "ordered", "reference", "rejection"],
+    "trial": ["compare", "checked", "clocks", "paired"]
+  },
+  "output": "trial"
+}

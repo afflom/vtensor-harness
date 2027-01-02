@@ -1,0 +1,2024 @@
+{
+  "validation": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+    "prismModel": {
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "title": "Prism proposal admission",
+      "operator": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d/operator",
+      "version": "1.0.0",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Receive a verified result without changing the prior state on failure.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Price authorized physical realizations independently of ordered computational identity.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "identity",
+            "title": "Separate immutable operands and ordered computation from placement and receipt."
+          },
+          {
+            "id": "authorization",
+            "title": "Admit only disclosed operations with an executable witness."
+          }
+        ],
+        "threats": [
+          {
+            "id": "stale",
+            "control": "Require the current predecessor before accepting a successor."
+          },
+          {
+            "id": "substitution",
+            "control": "Check operand addresses, grant, provider and numerical witness independently before commit."
+          },
+          {
+            "id": "capacity",
+            "control": "Deny unsupported operations or unpriced and infeasible plans."
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Value0",
+            "Value1",
+            "Value2",
+            "Value3",
+            "Value4",
+            "Value5",
+            "Value6",
+            "Value7",
+            "Value8",
+            "Value9",
+            "Value10",
+            "Value11",
+            "Value12",
+            "Value13",
+            "Value14",
+            "Value15"
+          ],
+          "processes": [
+            "bind0",
+            "project1",
+            "union2",
+            "enumerate3",
+            "observe4",
+            "compare5"
+          ],
+          "links": [
+            {
+              "from": "bind0",
+              "to": "Value0",
+              "label": "requires0"
+            },
+            {
+              "from": "bind0",
+              "to": "Value1",
+              "label": "requires1"
+            },
+            {
+              "from": "bind0",
+              "to": "Value10",
+              "label": "establishes"
+            },
+            {
+              "from": "project1",
+              "to": "Value10",
+              "label": "requires0"
+            },
+            {
+              "from": "project1",
+              "to": "Value2",
+              "label": "requires1"
+            },
+            {
+              "from": "project1",
+              "to": "Value3",
+              "label": "requires2"
+            },
+            {
+              "from": "project1",
+              "to": "Value11",
+              "label": "establishes"
+            },
+            {
+              "from": "union2",
+              "to": "Value11",
+              "label": "requires0"
+            },
+            {
+              "from": "union2",
+              "to": "Value4",
+              "label": "requires1"
+            },
+            {
+              "from": "union2",
+              "to": "Value12",
+              "label": "establishes"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value12",
+              "label": "requires0"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value5",
+              "label": "requires1"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value13",
+              "label": "establishes"
+            },
+            {
+              "from": "observe4",
+              "to": "Value13",
+              "label": "requires0"
+            },
+            {
+              "from": "observe4",
+              "to": "Value6",
+              "label": "requires1"
+            },
+            {
+              "from": "observe4",
+              "to": "Value7",
+              "label": "requires2"
+            },
+            {
+              "from": "observe4",
+              "to": "Value14",
+              "label": "establishes"
+            },
+            {
+              "from": "compare5",
+              "to": "Value14",
+              "label": "requires0"
+            },
+            {
+              "from": "compare5",
+              "to": "Value8",
+              "label": "requires1"
+            },
+            {
+              "from": "compare5",
+              "to": "Value9",
+              "label": "requires2"
+            },
+            {
+              "from": "compare5",
+              "to": "Value15",
+              "label": "establishes"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Idle",
+          "states": [
+            "Idle",
+            "Bound",
+            "Planned",
+            "Running",
+            "Witnessed",
+            "Verified",
+            "Rejected"
+          ],
+          "transitions": [
+            {
+              "from": "Idle",
+              "event": "bind",
+              "to": "Bound"
+            },
+            {
+              "from": "Bound",
+              "event": "plan",
+              "to": "Planned"
+            },
+            {
+              "from": "Planned",
+              "event": "admit",
+              "to": "Running"
+            },
+            {
+              "from": "Planned",
+              "event": "deny",
+              "to": "Rejected"
+            },
+            {
+              "from": "Running",
+              "event": "witness",
+              "to": "Witnessed"
+            },
+            {
+              "from": "Running",
+              "event": "cancel",
+              "to": "Rejected"
+            },
+            {
+              "from": "Witnessed",
+              "event": "verify",
+              "to": "Verified"
+            },
+            {
+              "from": "Witnessed",
+              "event": "mismatch",
+              "to": "Rejected"
+            },
+            {
+              "from": "Verified",
+              "event": "settle",
+              "to": "Idle"
+            },
+            {
+              "from": "Rejected",
+              "event": "discard",
+              "to": "Idle"
+            }
+          ]
+        },
+        "authorization": {
+          "policy": "Intersect executable and authorized capabilities. Refuse unverified successors and unpriced placements.",
+          "operations": [
+            "difference"
+          ],
+          "representations": [
+            "i32"
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "identity": {
+            "name": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d"
+          },
+          "version": "1.0.0",
+          "kappaProgram": {
+            "expr": {
+              "op": "and",
+              "a": {
+                "op": "x"
+              },
+              "b": {
+                "op": "xor",
+                "a": {
+                  "op": "y"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              }
+            }
+          },
+          "lifetimes": {
+            "Operand": "immutable bytes",
+            "Computation": "operation and ordered operands, semantics and prior state",
+            "Placement": "admitted provider representation and grant",
+            "Receipt": "verified result, successor, placement and observed costs"
+          },
+          "graph": "Ordered reachable dependencies define the operation alphabet. A word encodes one successive part of the alphabet. Admit only when every required capability is present and authorized. Missing capability rejects placement before execution.",
+          "equivalence": "Equal operation, ordered operands, numerical semantics and causal predecessor. Agreement on a task alone never substitutes for equality.",
+          "cost": "Compare measured storage, transfer, computation and synchronization in common time units across admissible live grants. Capacity is measured in bytes.",
+          "proposal": {
+            "parent": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+            "contract": "blake3:dd53cc8b9f6fc1e12ab02517c31d37e84458c74e46290a7886f4c67f25e314a4",
+            "target": {
+              "model": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+              "api": "uor://afflom/prisms/prism/api/browser",
+              "implementation": "blake3:1e744347b7e8b529cdb09a9ef0f3c56c4da52b82b083d778dc1868999d0ffb8f",
+              "emission": "blake3:c04e595f292bdeaeed8624022396da5c6edb946c70502ab0fcf7dcc1aea8e6fa",
+              "kernel": "b5a32c4b9ffb6037bf3c8d64a26b4dba09cf71b04896fd7091cbc88dd522a0d2",
+              "requirements": [
+                "iso.19450",
+                "mcp.2025-11-25",
+                "omg.uml-2.5",
+                "w3c.dtcg-1.0",
+                "w3c.wasm-core-1.0",
+                "w3c.wcag-2.2"
+              ],
+              "specification": "1.58.1",
+              "masks": 4096
+            },
+            "inputs": {
+              "platform": "target",
+              "release": "executable",
+              "producer": "checkedProducts",
+              "coordinates": "exactRadix",
+              "extent": "finiteCells",
+              "consumer": "orderedMerge",
+              "reference": "scoreOracle",
+              "rejection": "failureEffects",
+              "clocks": "measuredSites",
+              "paired": "pairedEndpoints"
+            },
+            "manifest": {
+              "intent": "blake3:d5bfb63568fa73791c09a21c32b477de5ed02f80f7e000e7626438155dc5421b",
+              "steps": [
+                {
+                  "key": "blake3:ca3e9e6aff439a2b97301c02c65aab9c9634d2a927474d9ec7b5922a4c2ff272",
+                  "after": null,
+                  "operation": "bind",
+                  "inputs": [
+                    0,
+                    1
+                  ],
+                  "results": [
+                    10
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:c8fa3f10b86bdf62041f10a8a9995de8766294c4656576cb80b596c9854cd499",
+                  "after": null,
+                  "operation": "project",
+                  "inputs": [
+                    10,
+                    2,
+                    3
+                  ],
+                  "results": [
+                    11
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:bdd62e660d2431d018776cabfacc0a4c0a5473cb5f38c12238e3ba8db7c76f62",
+                  "after": null,
+                  "operation": "union",
+                  "inputs": [
+                    11,
+                    4
+                  ],
+                  "results": [
+                    12
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:b25300fd61e8b970ae143ea50c70abca3a8fc6f643ecae19883e872848565520",
+                  "after": null,
+                  "operation": "enumerate",
+                  "inputs": [
+                    12,
+                    5
+                  ],
+                  "results": [
+                    13
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:2318a6abf74d6c7e85f792410720cbde3073156178df58b57c194f4930dcd810",
+                  "after": null,
+                  "operation": "observe",
+                  "inputs": [
+                    13,
+                    6,
+                    7
+                  ],
+                  "results": [
+                    14
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:9d8be47bfacec65c88b37a11b00fdb0a14b335d8dde10ed307c0c76ae418df16",
+                  "after": null,
+                  "operation": "compare",
+                  "inputs": [
+                    14,
+                    8,
+                    9
+                  ],
+                  "results": [
+                    15
+                  ],
+                  "indices": [
+                    0
+                  ]
+                }
+              ],
+              "outputs": [
+                15
+              ],
+              "lifetimes": [
+                [
+                  {
+                    "step": 0,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 0,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 2,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 3,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 2,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 3,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 6,
+                    "index": 0
+                  }
+                ]
+              ]
+            },
+            "key": "blake3:4f3db8dce84648b04f3881376485d3b4131496bcf2384088e1af340141cea3b4",
+            "outcome": "supportTrial"
+          }
+        },
+        "health": {
+          "invariant": "Only Verified may settle. Mismatch, denial and cancellation preserve the prior state."
+        },
+        "api": {
+          "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+          "transport": "https://prism.uor.foundation/mcp",
+          "operation": "difference",
+          "operands": [
+            "required",
+            "authorized"
+          ],
+          "encoding": "i32",
+          "result": "missing"
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "wasm": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCugBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEHCwQAQRALBABBBgsEAEEVC64BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQJGIAFBA0ZxBEBBBg8LIABBA0YgAUEERnEEQEEEDwsgAEEDRiABQQVGcQRAQQYPCyAAQQRGIAFBBkZxBEBBBQ8LIABBBEYgAUEHRnEEQEEGDwsgAEEFRiABQQhGcQRAQQAPCyAAQQZGIAFBCUZxBEBBAA8LQX8LDAEBfyAAIAFBf3NxCwu2AQIAQQALR2JsYWtlMzo4YjQ2MGU1MDdmMGEyYjMxNDQ4YTQ5OWJkOWM4MGQzYjJlNmIzYzMzYWYxMTg1MzczN2ZiN2YzNmVhN2VhOWFmAEGAAQtjdW9yOi8vYWZmbG9tL3ByaXNtcy9wcmlzbS1wcm9wb3NhbC1lZDYwYjhhMzNkNDYzY2FjZGJlYjI5NDFkNzI1YzM3MGFkZjhjYTVkZmExZWI1MWUxNWYwMzg4ZGEzMjM5MDJk",
+    "bytes": 642,
+    "compiled": true,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+    },
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+    "portableOpcodesOnly": true,
+    "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+    "refused": false,
+    "sha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+    "specVersion": "1.64.0",
+    "standard": "w3c.wasm-core-1.0",
+    "status": 200,
+    "umlEventIndex": {
+      "bind": 0,
+      "plan": 1,
+      "admit": 2,
+      "deny": 3,
+      "witness": 4,
+      "cancel": 5,
+      "verify": 6,
+      "mismatch": 7,
+      "settle": 8,
+      "discard": 9
+    },
+    "umlStateIndex": {
+      "Idle": 0,
+      "Bound": 1,
+      "Planned": 2,
+      "Running": 3,
+      "Witnessed": 4,
+      "Verified": 5,
+      "Rejected": 6
+    },
+    "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCugBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEHCwQAQRALBABBBgsEAEEVC64BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQJGIAFBA0ZxBEBBBg8LIABBA0YgAUEERnEEQEEEDwsgAEEDRiABQQVGcQRAQQYPCyAAQQRGIAFBBkZxBEBBBQ8LIABBBEYgAUEHRnEEQEEGDwsgAEEFRiABQQhGcQRAQQAPCyAAQQZGIAFBCUZxBEBBAA8LQX8LDAEBfyAAIAFBf3NxCwu2AQIAQQALR2JsYWtlMzo4YjQ2MGU1MDdmMGEyYjMxNDQ4YTQ5OWJkOWM4MGQzYjJlNmIzYzMzYWYxMTg1MzczN2ZiN2YzNmVhN2VhOWFmAEGAAQtjdW9yOi8vYWZmbG9tL3ByaXNtcy9wcmlzbS1wcm9wb3NhbC1lZDYwYjhhMzNkNDYzY2FjZGJlYjI5NDFkNzI1YzM3MGFkZjhjYTVkZmExZWI1MWUxNWYwMzg4ZGEzMjM5MDJk",
+    "zeroForbiddenOpcodes": true
+  },
+  "runs": [
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Bound",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 1,
+        "nextState": 2,
+        "nextStateName": "Planned",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Running",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 3,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": 1023,
+        "y": 1022,
+        "kappaEval": 1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 4,
+        "nextState": 4,
+        "nextStateName": "Witnessed",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 5,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 6,
+        "nextState": 5,
+        "nextStateName": "Verified",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 7,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 5,
+        "event": 8,
+        "nextState": 0,
+        "nextStateName": "Idle",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+      "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "wasmBytes": 642,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 6,
+        "event": 9,
+        "nextState": 0,
+        "nextStateName": "Idle",
+        "x": 1023,
+        "y": 1023,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.64.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+        "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+        "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+        "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0"
+    }
+  ],
+  "premature": {
+    "kind": "PrismAppExecution",
+    "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+    "runtime": "uor-containers-wasm-sandbox",
+    "status": "executed",
+    "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+    "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+    "modelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+    "wasmSha256": "05884558068ba445377d8f7e269aa10682d84093cae0b3d5fc8f21357bcd0ba2",
+    "wasmBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+    "wasmBytes": 642,
+    "portableOpcodesOnly": true,
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "umlStateIndex": {
+      "Idle": 0,
+      "Bound": 1,
+      "Planned": 2,
+      "Running": 3,
+      "Witnessed": 4,
+      "Verified": 5,
+      "Rejected": 6
+    },
+    "umlEventIndex": {
+      "bind": 0,
+      "plan": 1,
+      "admit": 2,
+      "deny": 3,
+      "witness": 4,
+      "cancel": 5,
+      "verify": 6,
+      "mismatch": 7,
+      "settle": 8,
+      "discard": 9
+    },
+    "executionResult": {
+      "state": 2,
+      "event": 8,
+      "nextState": -1,
+      "x": 1,
+      "y": 0,
+      "kappaEval": 1
+    },
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:8b460e507f0a2b31448a499bd9c80d3b2e6b3c33af11853737fb7f36ea7ea9af",
+      "outputBlake3": "blake3:41642a58977739f4158af002ce348e3ca20ea1865c5301931c577bc990d65dcd",
+      "target": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "emissionTagSha256": "0fa3a7ab6ad3a1ceac1335a874262288cb203fa974335aeeac58b53c27bb9a98"
+    },
+    "admissionKernelVersion": "7.9.0",
+    "specVersion": "1.64.0"
+  },
+  "broken": {
+    "ok": false,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": false,
+    "complete": false,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": false,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [
+      {
+        "code": "OPL_DANGLING_LINK_ENDPOINT",
+        "message": "OPM link references undeclared target entity: Value15",
+        "prism": "opl"
+      }
+    ],
+    "modelKappa": "blake3:d271cef8f925f11c799d3d6080be6eb34cdd7efa810e2487e3a2cd24a1c09c68",
+    "prismModel": {
+      "prism": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+      "title": "Prism proposal admission",
+      "operator": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d/operator",
+      "version": "1.0.0",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Receive a verified result without changing the prior state on failure.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Price authorized physical realizations independently of ordered computational identity.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "identity",
+            "title": "Separate immutable operands and ordered computation from placement and receipt."
+          },
+          {
+            "id": "authorization",
+            "title": "Admit only disclosed operations with an executable witness."
+          }
+        ],
+        "threats": [
+          {
+            "id": "stale",
+            "control": "Require the current predecessor before accepting a successor."
+          },
+          {
+            "id": "substitution",
+            "control": "Check operand addresses, grant, provider and numerical witness independently before commit."
+          },
+          {
+            "id": "capacity",
+            "control": "Deny unsupported operations or unpriced and infeasible plans."
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Value0",
+            "Value1",
+            "Value2",
+            "Value3",
+            "Value4",
+            "Value5",
+            "Value6",
+            "Value7",
+            "Value8",
+            "Value9",
+            "Value10",
+            "Value11",
+            "Value12",
+            "Value13",
+            "Value14"
+          ],
+          "processes": [
+            "bind0",
+            "project1",
+            "union2",
+            "enumerate3",
+            "observe4",
+            "compare5"
+          ],
+          "links": [
+            {
+              "from": "bind0",
+              "to": "Value0",
+              "label": "requires0"
+            },
+            {
+              "from": "bind0",
+              "to": "Value1",
+              "label": "requires1"
+            },
+            {
+              "from": "bind0",
+              "to": "Value10",
+              "label": "establishes"
+            },
+            {
+              "from": "project1",
+              "to": "Value10",
+              "label": "requires0"
+            },
+            {
+              "from": "project1",
+              "to": "Value2",
+              "label": "requires1"
+            },
+            {
+              "from": "project1",
+              "to": "Value3",
+              "label": "requires2"
+            },
+            {
+              "from": "project1",
+              "to": "Value11",
+              "label": "establishes"
+            },
+            {
+              "from": "union2",
+              "to": "Value11",
+              "label": "requires0"
+            },
+            {
+              "from": "union2",
+              "to": "Value4",
+              "label": "requires1"
+            },
+            {
+              "from": "union2",
+              "to": "Value12",
+              "label": "establishes"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value12",
+              "label": "requires0"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value5",
+              "label": "requires1"
+            },
+            {
+              "from": "enumerate3",
+              "to": "Value13",
+              "label": "establishes"
+            },
+            {
+              "from": "observe4",
+              "to": "Value13",
+              "label": "requires0"
+            },
+            {
+              "from": "observe4",
+              "to": "Value6",
+              "label": "requires1"
+            },
+            {
+              "from": "observe4",
+              "to": "Value7",
+              "label": "requires2"
+            },
+            {
+              "from": "observe4",
+              "to": "Value14",
+              "label": "establishes"
+            },
+            {
+              "from": "compare5",
+              "to": "Value14",
+              "label": "requires0"
+            },
+            {
+              "from": "compare5",
+              "to": "Value8",
+              "label": "requires1"
+            },
+            {
+              "from": "compare5",
+              "to": "Value9",
+              "label": "requires2"
+            },
+            {
+              "from": "compare5",
+              "to": "Value15",
+              "label": "establishes"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Idle",
+          "states": [
+            "Idle",
+            "Bound",
+            "Planned",
+            "Running",
+            "Witnessed",
+            "Verified",
+            "Rejected"
+          ],
+          "transitions": [
+            {
+              "from": "Idle",
+              "event": "bind",
+              "to": "Bound"
+            },
+            {
+              "from": "Bound",
+              "event": "plan",
+              "to": "Planned"
+            },
+            {
+              "from": "Planned",
+              "event": "admit",
+              "to": "Running"
+            },
+            {
+              "from": "Planned",
+              "event": "deny",
+              "to": "Rejected"
+            },
+            {
+              "from": "Running",
+              "event": "witness",
+              "to": "Witnessed"
+            },
+            {
+              "from": "Running",
+              "event": "cancel",
+              "to": "Rejected"
+            },
+            {
+              "from": "Witnessed",
+              "event": "verify",
+              "to": "Verified"
+            },
+            {
+              "from": "Witnessed",
+              "event": "mismatch",
+              "to": "Rejected"
+            },
+            {
+              "from": "Verified",
+              "event": "settle",
+              "to": "Idle"
+            },
+            {
+              "from": "Rejected",
+              "event": "discard",
+              "to": "Idle"
+            }
+          ]
+        },
+        "authorization": {
+          "policy": "Intersect executable and authorized capabilities. Refuse unverified successors and unpriced placements.",
+          "operations": [
+            "difference"
+          ],
+          "representations": [
+            "i32"
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "identity": {
+            "name": "prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d"
+          },
+          "version": "1.0.0",
+          "kappaProgram": {
+            "expr": {
+              "op": "and",
+              "a": {
+                "op": "x"
+              },
+              "b": {
+                "op": "xor",
+                "a": {
+                  "op": "y"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              }
+            }
+          },
+          "lifetimes": {
+            "Operand": "immutable bytes",
+            "Computation": "operation and ordered operands, semantics and prior state",
+            "Placement": "admitted provider representation and grant",
+            "Receipt": "verified result, successor, placement and observed costs"
+          },
+          "graph": "Ordered reachable dependencies define the operation alphabet. A word encodes one successive part of the alphabet. Admit only when every required capability is present and authorized. Missing capability rejects placement before execution.",
+          "equivalence": "Equal operation, ordered operands, numerical semantics and causal predecessor. Agreement on a task alone never substitutes for equality.",
+          "cost": "Compare measured storage, transfer, computation and synchronization in common time units across admissible live grants. Capacity is measured in bytes.",
+          "proposal": {
+            "parent": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+            "contract": "blake3:dd53cc8b9f6fc1e12ab02517c31d37e84458c74e46290a7886f4c67f25e314a4",
+            "target": {
+              "model": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+              "api": "uor://afflom/prisms/prism/api/browser",
+              "implementation": "blake3:1e744347b7e8b529cdb09a9ef0f3c56c4da52b82b083d778dc1868999d0ffb8f",
+              "emission": "blake3:c04e595f292bdeaeed8624022396da5c6edb946c70502ab0fcf7dcc1aea8e6fa",
+              "kernel": "b5a32c4b9ffb6037bf3c8d64a26b4dba09cf71b04896fd7091cbc88dd522a0d2",
+              "requirements": [
+                "iso.19450",
+                "mcp.2025-11-25",
+                "omg.uml-2.5",
+                "w3c.dtcg-1.0",
+                "w3c.wasm-core-1.0",
+                "w3c.wcag-2.2"
+              ],
+              "specification": "1.58.1",
+              "masks": 4096
+            },
+            "inputs": {
+              "platform": "target",
+              "release": "executable",
+              "producer": "checkedProducts",
+              "coordinates": "exactRadix",
+              "extent": "finiteCells",
+              "consumer": "orderedMerge",
+              "reference": "scoreOracle",
+              "rejection": "failureEffects",
+              "clocks": "measuredSites",
+              "paired": "pairedEndpoints"
+            },
+            "manifest": {
+              "intent": "blake3:d5bfb63568fa73791c09a21c32b477de5ed02f80f7e000e7626438155dc5421b",
+              "steps": [
+                {
+                  "key": "blake3:ca3e9e6aff439a2b97301c02c65aab9c9634d2a927474d9ec7b5922a4c2ff272",
+                  "after": null,
+                  "operation": "bind",
+                  "inputs": [
+                    0,
+                    1
+                  ],
+                  "results": [
+                    10
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:c8fa3f10b86bdf62041f10a8a9995de8766294c4656576cb80b596c9854cd499",
+                  "after": null,
+                  "operation": "project",
+                  "inputs": [
+                    10,
+                    2,
+                    3
+                  ],
+                  "results": [
+                    11
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:bdd62e660d2431d018776cabfacc0a4c0a5473cb5f38c12238e3ba8db7c76f62",
+                  "after": null,
+                  "operation": "union",
+                  "inputs": [
+                    11,
+                    4
+                  ],
+                  "results": [
+                    12
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:b25300fd61e8b970ae143ea50c70abca3a8fc6f643ecae19883e872848565520",
+                  "after": null,
+                  "operation": "enumerate",
+                  "inputs": [
+                    12,
+                    5
+                  ],
+                  "results": [
+                    13
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:2318a6abf74d6c7e85f792410720cbde3073156178df58b57c194f4930dcd810",
+                  "after": null,
+                  "operation": "observe",
+                  "inputs": [
+                    13,
+                    6,
+                    7
+                  ],
+                  "results": [
+                    14
+                  ],
+                  "indices": [
+                    0
+                  ]
+                },
+                {
+                  "key": "blake3:9d8be47bfacec65c88b37a11b00fdb0a14b335d8dde10ed307c0c76ae418df16",
+                  "after": null,
+                  "operation": "compare",
+                  "inputs": [
+                    14,
+                    8,
+                    9
+                  ],
+                  "results": [
+                    15
+                  ],
+                  "indices": [
+                    0
+                  ]
+                }
+              ],
+              "outputs": [
+                15
+              ],
+              "lifetimes": [
+                [
+                  {
+                    "step": 0,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 0,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 2,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 3,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 1
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 2
+                  }
+                ],
+                [
+                  {
+                    "step": 1,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 2,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 3,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 4,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 5,
+                    "index": 0
+                  }
+                ],
+                [
+                  {
+                    "step": 6,
+                    "index": 0
+                  }
+                ]
+              ]
+            },
+            "key": "blake3:4f3db8dce84648b04f3881376485d3b4131496bcf2384088e1af340141cea3b4",
+            "outcome": "supportTrial"
+          }
+        },
+        "health": {
+          "invariant": "Only Verified may settle. Mismatch, denial and cancellation preserve the prior state."
+        },
+        "api": {
+          "uri": "uor://afflom/prisms/prism-proposal-ed60b8a33d463cacdbeb2941d725c370adf8ca5dfa1eb51e15f0388da323902d",
+          "transport": "https://prism.uor.foundation/mcp",
+          "operation": "difference",
+          "operands": [
+            "required",
+            "authorized"
+          ],
+          "encoding": "i32",
+          "result": "missing"
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:d271cef8f925f11c799d3d6080be6eb34cdd7efa810e2487e3a2cd24a1c09c68"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  }
+}
