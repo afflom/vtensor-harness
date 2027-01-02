@@ -1,0 +1,13 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "host": ["bind", "platform", "release"],
+    "uses": ["classify", "host", "incidence", "scope"],
+    "coefficients": ["factor", "uses", "integer"],
+    "loan": ["borrow", "coefficients", "lifetime"],
+    "ordered": ["consume", "loan", "columns"],
+    "checked": ["observe", "ordered", "reference", "rejection"],
+    "trial": ["compare", "checked", "clocks", "paired"]
+  },
+  "output": "trial"
+}

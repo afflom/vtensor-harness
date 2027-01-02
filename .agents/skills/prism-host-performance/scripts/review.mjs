@@ -167,7 +167,7 @@ export async function review(){
   assert.match(git('remote','get-url','origin'),/^(?:https:\/\/github\.com\/|git@github\.com:)afflom\/vtensor-harness(?:\.git)?$/i);
   const revision=git('rev-parse','refs/remotes/origin/main');
   const read=file=>JSON.parse(git('show',revision+':'+file));
-  const {qualify:checkPlatform}=await import(pathToFileURL(resolve('tools/radix-support/review.mjs')));
+  const {qualify:checkPlatform}=await import(pathToFileURL(resolve('tools/column-loan/review.mjs')));
   const platform=await checkPlatform(read);
   const model=select(exec('agy',['models']));
   const {consoleCall}=await import(pathToFileURL(resolve('tools/qualify-flows.mjs')));

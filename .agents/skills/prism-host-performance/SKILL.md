@@ -49,6 +49,12 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/column-loan/review.mjs` to replay [shared column execution](../../../prism/column-loan/README.md).
+Compare the linked stack reservation, publication copies, coefficient widths and
+work per activation independently. Historical width counts can price logical
+spans for a fixed schedule. A change in timing can change which program wins
+the next tile. Use fresh paired browser clocks for the deployment decision.
+
 Run `node tools/radix-support/review.mjs` for [ordered reductions](../../../prism/radix-support/README.md).
 Distinguish coordinates written, final nonzero cells, and products needed
 to find the coordinates. Keep the untimed observer separate from ordinary
