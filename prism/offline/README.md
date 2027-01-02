@@ -1,0 +1,67 @@
+# Ship the browser with its model
+
+Prism can run from a transferred directory containing the app and the exact encoded checkpoint. The machine that runs it needs Python 3 for the loopback launcher and a browser with service workers, WebAssembly SIMD and shared memory. It needs no model host, account, ARM toolchain, Node installation or generation service.
+
+Run `python3 start.py` in the bundle. Click **Open Prism folder** and select the **model** subfolder. The first click can reload the page to activate the service worker. In that case click the button again. When the app says **Running locally**, send a message. On reload, select the folder again. The [Pages app](https://afflom.github.io/vtensor-harness/) can also open this same **model** folder. The public site delivers the software separately. It does not contain the model parameters.
+
+## Build from checkpoint files
+
+Use the checked out release with its Node dependencies and Python 3.11 or newer. From the repository root supply a new directory outside the checkout and the directory containing the original files named in [the checkpoint manifest](../qwen.json).
+
+```sh
+node tools/image/encode.mjs encode "$BUNDLE" "$CHECKPOINT_DIR"
+node tools/image/check.mjs "$BUNDLE/model"
+```
+
+The build uses the existing [decoder layout](../../bare-metal/context/system/plan.py) and [independent binding audit](../../bare-metal/context/system/audit.py) on the committed operand inventory. It checks the resulting coordinates against the [volume pin](../volume/pin.json). The [placement compiler](../obligations/volume.mjs) checks physical and logical coverage. The [encoder](../../tools/image/encode.mjs) streams each original file in order, verifies its digest and writes each operand to its assigned position. The browser-only build leaves non-operand regions sparse. It is unsuitable for booting an ARM guest. It serializes the exact original headers and the placement directory alongside the image.
+
+The build reads the completed package back in logical shard order and verifies both digests. Allow space for the complete image, metadata and app in addition to the sources during conversion. The destination must be new. Failed conversions clean up their own output. No source is deleted.
+
+## Reuse an installed Prism image
+
+If an existing browser package already contains the three model files, run the following on the same filesystem.
+
+```sh
+node tools/image/encode.mjs share "$BUNDLE" "$EXISTING_PACKAGE"
+```
+
+This creates a hard link to the existing image and copies only the metadata and app files. It verifies the entire result. It never switches to copying the image on failure. The image must remain immutable. A second link offers no protection against damage to the shared backing.
+
+Copy the whole bundle to distribute it where authorized. The local launcher exposes only the application under `site/`. The browser gets the three inputs under `model/` through a file permission grant. The package does not load executable code from the model folder.
+
+## What can be discarded
+
+The original GGUF files are unnecessary for browser inference once the following contents are present and verified.
+
+| File | Bytes | Role |
+| --- | ---: | --- |
+| `model/prism.img` | 18,551,603,200 | 18,532,219,392 bytes of operands in the admitted coordinate system |
+| `model/site/headers.bin` | 11,006,784 | Both original header ranges |
+| `model/site/catalog.json` | 809,498 | Address map and header digest |
+
+A digest identifies data. It cannot supply missing learned coefficients. These files preserve the full 18,543,226,176 bytes of logical input. The table shows file lengths. Allocated blocks depend on sparse file support and sharing. None of these numbers measures working memory.
+
+Recheck the transferred model with `node tools/image/check.mjs "$BUNDLE/model"` from a trusted release checkout. This ignores the bundled certificate. Before retiring source files, verify an independent backup and check whether other consumers need them. This verifies recovery of checkpoint data only. The full installed application and every future read require their own integrity and authorization checks.
+
+## Recover ordinary checkpoint files
+
+From a trusted checkout, use the [recovery tool](../../tools/image/recover.mjs) to verify the full inverse without writing a copy, or supply a new destination to recreate the original files. The second command requires space for both shards. It reads the recovered files back from disk and checks every byte against the release digests.
+
+```sh
+node tools/image/recover.mjs "$BUNDLE/model"
+node tools/image/recover.mjs "$BUNDLE/model" "$NEW_CHECKPOINT_DIR"
+```
+
+The [streamed recovery](restored.json) used the real package without a second full-size output. The disk round trip used test fixtures. All offsets use positional I/O. Node 22.23.2 on the qualification host exposed only 1,371,734,016 bytes of the 18,551,603,200-byte image through its file-backed Blob API. The recovery command avoids that interface.
+
+## Evidence
+
+[Projection](project.json) compares the real encoder's output ranges to an existing image without writing a second full volume. [Recovery](bundle.json) covers the shared package. [Offline chat](local.json) uses the bundled launcher and a fresh Chromium profile. It checks that requests for the three model paths return HTTP 404, disables the network before file selection, verifies a visible answer, checks caches and reloads the page. The [Console receipt](offline.json) binds the code and observations. This comparison does not establish a reduction in model bytes or inference latency.
+
+```sh
+node tools/image/compare.mjs "$CHECKPOINT_DIR" "$BUNDLE/model"
+node tools/image/offline.mjs "$WLLAMA" "$BUNDLE" "$NEW_RESULT"
+node tools/image/replay.mjs prism/offline
+```
+
+The browser probe uses Playwright from a [prepared chat build](../shell/README.md). The [round-trip tests](../../test/browser-encode.test.mjs) exercise full writes, source removal, exact mounting, failed conversion, existing destination protection and corruption on small fixtures.

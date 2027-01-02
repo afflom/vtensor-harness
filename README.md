@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+**Ship the browser with the model.** [Build an offline bundle](prism/offline/README.md) from the original checkpoint files or share an existing verified image. Run `python3 start.py` inside the bundle and open its **model** folder in Prism. The launcher serves only the application. The browser performs inference locally.
+
 **Run without a model download.** In [browser chat](https://afflom.github.io/vtensor-harness/), choose **Open Prism folder** and select the [browser package](prism/package-source/README.md) containing `prism.img`, `site/catalog.json` and `site/headers.bin`. The [local launcher](prism/image/README.md) can also serve the chat UI offline. The Pages site delivers the application separately from the 18.55 GB model image.
 
 The package preserves the original model bytes. The browser can use it without either source GGUF shard. To check recovery of both shards without creating copies, run `node tools/image/check.mjs "$PACKAGE"` from this checkout. Keep the linked image immutable. A hard link shares its backing file and provides no independent backup.
