@@ -2,7 +2,7 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-**Ship the browser with the model.** [Build an offline bundle](prism/offline/README.md) directly from the pinned download stream, local checkpoint files or an existing verified image. Run `python3 start.py` inside the bundle and open its **model** folder in Prism. The launcher serves only the application. The browser performs inference locally.
+**Ship the browser with the model.** [Build an offline bundle](prism/offline/README.md) directly from the pinned download stream, local checkpoint files or an existing verified image. To send it to another machine, [export one verified browser archive](prism/backing/README.md). The recipient needs no model host. Run `python3 start.py` inside the bundle and open its **model** folder in Prism. The launcher serves only the application. The browser performs inference locally.
 
 **Run without a model download.** In [browser chat](https://afflom.github.io/vtensor-harness/), choose **Open Prism folder** and select the [browser package](prism/package-source/README.md) containing `prism.img`, `site/catalog.json` and `site/headers.bin`. The [local launcher](prism/image/README.md) can also serve the chat UI offline. The Pages site delivers the application separately from the 18.55 GB model image.
 
