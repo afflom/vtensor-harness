@@ -1,0 +1,35 @@
+{
+  "worker": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "95b8eaf4b4a3a9ee2541c67a810b481adbcbe89c5deb8abe58689356540cfec6",
+    "workerSha256": "a31bd803abf517edbe72c80ac1fde605a04fe92fe4beb2f312e78aeff8822637"
+  },
+  "wasm": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+  "base": {
+    "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+    "moduleSha256": "987eaaeaaa67b5923bca581f78444a035efd3bf34bba07671ec699f428c9883a",
+    "workerSha256": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19"
+  },
+  "relation": {
+    "graph": "blake3:40f24b5d06508e4bd0dcfe1c10fb0e6635cb24eb185087211bda2a45b1c0a13e",
+    "law": {
+      "independent": [
+        0
+      ],
+      "read": 1,
+      "service": 2,
+      "barrier": 3,
+      "key": "blake3:93382e5dc3f5c27f9d9f487828d14c7c85ef9aeb0962691cfcb368504a121f44",
+      "body": "let s6=held+issued;\nlet s7=s6*stride;\nlet s8=grant-s7;\nlet s9=Math.floor(s8/stride);\nlet s10=Math.max(0,idle-waiting);\nlet s11=Math.min(s9,s10);\nreturn s11;"
+    },
+    "guest": "blake3:7cde91d8d1f171b7371132736eef2ae8ac6db14960f9dcb64a62a027edff75a8"
+  },
+  "program": "ecd0e9d58022648f4fe0a425bea16e29605cab668f88bebef3a865dcc1b0e4f3",
+  "reader": "blake3:a040ed0c06717d28c3033c458fb721a52199576d18b15c0a8ecadd7687b32da2",
+  "telemetry": "blake3:7bf3f546b37de64feefdcbdb32b16363c0b6dbbedf55625934c66c33782cfb60",
+  "fields": {
+    "vtensor.transport.recycled_jobs": "recycledJobs",
+    "vtensor.transport.recycled_bytes": "recycledBytes",
+    "vtensor.transport.live_peak_bytes": "livePeakBytes"
+  }
+}

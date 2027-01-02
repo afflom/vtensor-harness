@@ -1,0 +1,12 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "reader": ["bind", "platform", "release", "authority"],
+    "domain": ["project", "reader", "route", "dependency"],
+    "credit": ["discharge", "reader", "grant", "ingress", "dependency"],
+    "advance": ["issue", "domain", "credit"],
+    "result": ["join", "advance", "withdrawal", "oracle"],
+    "trial": ["price", "result", "cost", "comparison"]
+  },
+  "output": "trial"
+}

@@ -49,6 +49,11 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/transport-credit/review.mjs` for [transport ownership](../../../prism/transport-credit/README.md).
+Reserve outstanding checks of the active group before borrowing idle ports.
+A transport release never supplies a numerical destination. Measure the
+remaining wait and whole requests before admitting an earlier issue.
+
 Run `node tools/reader-join/installed.mjs` to include the [browser publication comparison](../../../prism/reader-join/README.md).
 Check the selected executable before reusing a timing baseline. A reader
 retiring a descriptor can notify its owner independently of the team that
