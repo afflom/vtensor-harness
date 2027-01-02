@@ -1,0 +1,97 @@
+{
+  "arm": "control",
+  "task": "prefill",
+  "counters": {
+    "proofLanes": 7,
+    "concurrentProofJobs": 8898,
+    "demandProofJobs": 833,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 11731,
+    "operandDrains": 11731,
+    "routeMacs": 47135588352,
+    "routeCoefficients": 11604590592,
+    "transportColumns": 44952,
+    "transportWaitMicros": 3805600,
+    "transportLeadMicros": 6437255,
+    "operandPlaceMicros": 1291056,
+    "operandEarlyBytes": 4702642176,
+    "proofJobs": 11067,
+    "poolCapacityBytes": 1373056968,
+    "poolPeakBytes": 1368854192,
+    "hashMicros": 6600455,
+    "waitMicros": 2204090
+  },
+  "volume": true,
+  "binding": "blake3:c352a525fb7f3904de8d05011b27ee0d78e70ab1a06219049bdd9f52229d721b",
+  "before": {
+    "load": [
+      4.69,
+      9.79,
+      13.65
+    ],
+    "freeBytes": 18654191616
+  },
+  "after": {
+    "load": [
+      6.64,
+      9.68,
+      13.47
+    ],
+    "freeBytes": 16805335040
+  },
+  "wallMs": 34069.744775,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 3534.0199999809265,
+  "verifyMs": 2293.545000076294,
+  "loadMs": 6045.429999947548,
+  "readyMs": 12029.5,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 21209.954999923706,
+  "workers": 12,
+  "usage": {
+    "prompt": 48,
+    "cached": 0,
+    "prefill": 48,
+    "generated": 1,
+    "remaining": 0
+  },
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ]
+  ],
+  "sourceBytes": 4743311484,
+  "runtimePeakBytes": 2921844792,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 11067,
+  "unconfirmed": 0
+}

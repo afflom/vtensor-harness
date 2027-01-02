@@ -4,6 +4,21 @@ Prism can run from a transferred directory containing the app and the exact enco
 
 Run `python3 start.py` in the bundle. Click **Open Prism folder** and select the **model** subfolder. The first click can reload the page to activate the service worker. In that case click the button again. When the app says **Running locally**, send a message. On reload, select the folder again. The [Pages app](https://afflom.github.io/vtensor-harness/) can also open this same **model** folder. The public site delivers the software separately. It does not contain the model parameters.
 
+## Build directly from the download stream
+
+On the build machine, use the release checkout with its Node dependencies and Python 3.11 or newer. Supply a new bundle path on a volume that can hold the image, metadata and app. Run the following from the repository root.
+
+```sh
+node tools/image/stream.mjs "$BUNDLE"
+node tools/image/check.mjs "$BUNDLE/model"
+```
+
+The [streaming builder](../../tools/image/stream.mjs) fetches the HTTPS sources named in the [checkpoint manifest](../qwen.json) once during packaging. It consumes each response in order. The [placement compiler](../obligations/volume.mjs) determines which ranges become headers and where to write each operand. The builder hashes the incoming bytes, rejects any incorrect length or digest and checks both reconstructed shard digests from the written image before publishing the bundle. It never saves a GGUF file. The image moves into place on the same filesystem without another payload copy.
+
+A failed transfer ends the build and removes its pending directory. A forced process termination or power loss can leave a pending directory beside the destination. Keep the sources or a backup when needed for recovery. A local build still transfers the full checkpoint once. An offline recipient needs only the resulting bundle.
+
+The [full-size comparison](../occupancy/projection.json) streamed the pinned files from local storage and compared every emitted range with an existing image. It avoided a second production image. Run `node tools/image/stream-check.mjs "$CHECKPOINT_DIR" "$BUNDLE/model"` to repeat it. The [fixture tests](../../test/browser-stream-image.test.mjs) exercise actual writes, mounting, recovery and interrupted streams.
+
 ## Build from checkpoint files
 
 Use the checked out release with its Node dependencies and Python 3.11 or newer. From the repository root supply a new directory outside the checkout and the directory containing the original files named in [the checkpoint manifest](../qwen.json).

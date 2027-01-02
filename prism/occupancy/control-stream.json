@@ -1,0 +1,72 @@
+{
+  "arm": "control",
+  "task": "stream",
+  "counters": {
+    "proofLanes": 7,
+    "concurrentProofJobs": 10374,
+    "demandProofJobs": 2028,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 25567,
+    "operandDrains": 25567,
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 8905050,
+    "transportLeadMicros": 9417865,
+    "operandPlaceMicros": 1846079,
+    "operandEarlyBytes": 7869669376,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927184,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 8477965,
+    "waitMicros": 5197115
+  },
+  "volume": true,
+  "binding": "blake3:c352a525fb7f3904de8d05011b27ee0d78e70ab1a06219049bdd9f52229d721b",
+  "before": {
+    "load": [
+      9.16,
+      9.93,
+      11.42
+    ],
+    "freeBytes": 18948825088
+  },
+  "after": {
+    "load": [
+      8.53,
+      9.7,
+      11.25
+    ],
+    "freeBytes": 18384605184
+  },
+  "wallMs": 58761.965905,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 4259.914999961853,
+  "verifyMs": 2733.155000090599,
+  "loadMs": 6164.430000066757,
+  "readyMs": 13343.19000005722,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 44587.31500005722,
+  "firstMs": 30252.62000000477,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7948120594,
+  "runtimePeakBytes": 2921974576,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18581,
+  "unconfirmed": 0
+}

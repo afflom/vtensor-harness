@@ -1,0 +1,97 @@
+{
+  "arm": "candidate",
+  "task": "prefill",
+  "counters": {
+    "proofLanes": 5,
+    "concurrentProofJobs": 6426,
+    "demandProofJobs": 595,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 11731,
+    "operandDrains": 11731,
+    "routeMacs": 47135588352,
+    "routeCoefficients": 11604590592,
+    "transportColumns": 44952,
+    "transportWaitMicros": 4561995,
+    "transportLeadMicros": 6334640,
+    "operandPlaceMicros": 1217613,
+    "operandEarlyBytes": 4702642176,
+    "proofJobs": 11067,
+    "poolCapacityBytes": 1406476352,
+    "poolPeakBytes": 1402474160,
+    "hashMicros": 5830505,
+    "waitMicros": 2644270
+  },
+  "volume": true,
+  "binding": "blake3:c352a525fb7f3904de8d05011b27ee0d78e70ab1a06219049bdd9f52229d721b",
+  "before": {
+    "load": [
+      3.68,
+      10.26,
+      13.95
+    ],
+    "freeBytes": 18018357248
+  },
+  "after": {
+    "load": [
+      4.69,
+      9.79,
+      13.65
+    ],
+    "freeBytes": 18573479936
+  },
+  "wallMs": 35923.017763,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:d8211ab0de1a910efe49fbb35df8eeb143bbf4ba3750e93823c21482c7920cc3",
+  "mountMs": 3595.5449999570847,
+  "verifyMs": 2226.625,
+  "loadMs": 6094.109999895096,
+  "readyMs": 12095.074999928474,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 22980.53500008583,
+  "workers": 6,
+  "usage": {
+    "prompt": 48,
+    "cached": 0,
+    "prefill": 48,
+    "generated": 1,
+    "remaining": 0
+  },
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ]
+  ],
+  "sourceBytes": 4743311484,
+  "runtimePeakBytes": 2888425408,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7080640,
+  "leafReads": 11067,
+  "unconfirmed": 0
+}
