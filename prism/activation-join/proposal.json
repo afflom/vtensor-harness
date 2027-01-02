@@ -1,0 +1,13 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "host": ["bind", "platform", "release"],
+    "coordinates": ["project", "host", "volume", "layout"],
+    "authority": ["partition", "coordinates", "proof"],
+    "reader": ["prepare", "coordinates", "families"],
+    "admitted": ["settle", "reader", "authority", "receiver"],
+    "values": ["reduce", "admitted", "columns"],
+    "comparison": ["observe", "values", "reference", "clocks"]
+  },
+  "output": "comparison"
+}

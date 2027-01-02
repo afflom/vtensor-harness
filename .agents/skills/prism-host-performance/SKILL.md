@@ -49,6 +49,13 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/activation-join/review.mjs` to replay the [composed browser trial](../../../prism/activation-join/README.md).
+Check preparation independently of receiver settlement. Keep fixed coverage,
+loader traffic and fresh reads distinct. Use the exclusive timelines when
+locating elapsed time and keep overlapping service counters separate. Check
+both the worker and the offline chat decision before selecting a build.
+The same executable must pass the link, ownership and user-facing checks.
+
 Run `node tools/column-loan/review.mjs` to replay [shared column execution](../../../prism/column-loan/README.md).
 Compare the linked stack reservation, publication copies, coefficient widths and
 work per activation independently. Historical width counts can price logical
