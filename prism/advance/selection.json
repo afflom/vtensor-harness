@@ -1,0 +1,142 @@
+{
+  "commitment": "blake3:d5b25bbd3165218ffb44f957d20e60c46ce7ba24cb6de1fb05feaf95f7e3308e",
+  "initial": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 13238.727500021458,
+      "candidate": 12629.320000052452
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 21479.028304500003,
+      "candidate": 21001.604125000005
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 22635.04500001669,
+      "candidate": 20848.877499997616
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 31102.635162500002,
+      "candidate": 29602.358387499997
+    }
+  ],
+  "independent": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 13477.487499952316,
+      "candidate": 11872.952499985695
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 22882.425275499998,
+      "candidate": 20442.6017305
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 23053.267500042915,
+      "candidate": 26473.285000026226
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 33885.5349495,
+      "candidate": 35357.8281555
+    }
+  ],
+  "combined": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 13358.107499986887,
+      "candidate": 12251.136250019073
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 22180.72679,
+      "candidate": 20722.102927750002
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 22844.156250029802,
+      "candidate": 23661.08125001192
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 32494.085056,
+      "candidate": 32480.093271499998
+    }
+  ],
+  "gate": {
+    "eligible": false,
+    "missing": [
+      [
+        "independent",
+        "prefill",
+        "elapsedMs"
+      ],
+      [
+        "independent",
+        "prefill",
+        "wallMs"
+      ],
+      [
+        "combined",
+        "prefill",
+        "elapsedMs"
+      ],
+      [
+        "prefill-without-0",
+        "prefill",
+        "elapsedMs"
+      ],
+      [
+        "prefill-without-1",
+        "prefill",
+        "elapsedMs"
+      ],
+      [
+        "prefill-without-1",
+        "prefill",
+        "wallMs"
+      ],
+      [
+        "prefill-without-1",
+        "improvement"
+      ],
+      [
+        "prefill-without-3",
+        "prefill",
+        "elapsedMs"
+      ]
+    ],
+    "program": "blake3:07137f6140186b8ba37a96a0360b79e0058d5e674eb3e56a758b9c5eef9134bd",
+    "evaluated": 45
+  },
+  "control": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+  "candidate": "dfd83f75781534e379962abd0d049e4026fe8940a09202adbd66c58c1ca2e04e",
+  "selected": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19"
+}

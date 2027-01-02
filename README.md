@@ -2,7 +2,9 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Local browser image](prism/image/README.md) packages Prism chat with an existing ARM64 operand volume. The browser reads the selected file directly, with no checkpoint download or second persistent model copy. The hosted chat keeps its existing download path.
+**Run without a model download.** In [browser chat](https://afflom.github.io/vtensor-harness/), choose **Open Prism folder** and select the [browser package](prism/package-source/README.md) containing `prism.img`, `site/catalog.json` and `site/headers.bin`. The [local launcher](prism/image/README.md) can also serve the chat UI offline. The Pages site delivers the application separately from the 18.55 GB model image.
+
+The package preserves the original model bytes. The browser can use it without either source GGUF shard. To check recovery of both shards without creating copies, run `node tools/image/check.mjs "$PACKAGE"` from this checkout. Keep the linked image immutable. A hard link shares its backing file and provides no independent backup.
 
 [Concurrent browser verification](prism/pins/README.md) lets independent expert weights use the same SIMD verifier on separate workers. Across [eight matched Chromium runs](prism/pins/comparison.md), mean weight preparation fell from 25.81 to 21.26 seconds. Mean inference for 48 fresh positions and one generated token fell from 62.49 to 58.25 seconds. The candidate won three of four inference pairs under variable host load. Every run matched the reference scores.
 
