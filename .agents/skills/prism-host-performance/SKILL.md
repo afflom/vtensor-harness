@@ -7,6 +7,21 @@ description: Collaborate with Neon High and Prism Console to derive, falsify and
 
 Work from the vtensor-harness repository root. Fetch main, inspect local changes, and use the published revision to ground the discussion. Keep the other thread's implementation read-only. Read the current release's measurements and locate the production callers on both hosts.
 
+## Platform admission
+
+Run `node tools/platform/review.mjs` before proposing or timing a browser change.
+Replay the pinned Console catalog, independent browser and board contracts,
+linked image and paired comparison. A changed binding needs its own evidence.
+Keep a historical comparison separate when its selected worker differs.
+A disclosed occupancy bound assumes future knowledge. Identify the live
+dependency that would justify each reservation and prove simultaneous placement.
+
+Locate the missing dependency in the common graph. Express a shared rule once
+and derive target checks from the target contract. Preserve independent grants.
+Require withdrawal tests, numerical agreement and forward and reverse timings
+before selecting a worker. Publish rejected trials as evidence without shipping
+their workers. See `prism/platform/README.md` for the replay procedure.
+
 ## Peer review
 
 Run `node .agents/skills/prism-host-performance/scripts/review.mjs` with access to agy and prism.uor.foundation. Keep its JSON output in a private temporary directory. The script selects the installed Neon High model and checks the published model and current Console guidance. Never grant agy automatic command approval. Keep prompts, private traces, tool arguments, credentials and checkpoint bytes out of review inputs.

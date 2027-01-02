@@ -1,0 +1,227 @@
+{
+  "targets": [
+    {
+      "model": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "api": "uor://afflom/prisms/prism/api/browser",
+      "implementation": "blake3:1e744347b7e8b529cdb09a9ef0f3c56c4da52b82b083d778dc1868999d0ffb8f",
+      "emission": "blake3:c04e595f292bdeaeed8624022396da5c6edb946c70502ab0fcf7dcc1aea8e6fa",
+      "kernel": "b5a32c4b9ffb6037bf3c8d64a26b4dba09cf71b04896fd7091cbc88dd522a0d2",
+      "requirements": [
+        "iso.19450",
+        "mcp.2025-11-25",
+        "omg.uml-2.5",
+        "w3c.dtcg-1.0",
+        "w3c.wasm-core-1.0",
+        "w3c.wcag-2.2"
+      ],
+      "specification": "1.58.1",
+      "masks": 4096
+    },
+    {
+      "model": "blake3:27b357c6dbb91ba884811262a93797a942622ca60b5820c3088fdec7a200f332",
+      "api": "uor://afflom/prisms/prism-board-host",
+      "implementation": "blake3:a5af795f7dd96708ed8e4b3cefe6278ad312c71e9b109b4ee6750b1cad4da74f",
+      "emission": "blake3:49a74f875b8869f65fdc5c8a7debf44d60782b48520e57b4ba4c398251b4dae3",
+      "kernel": "b5a32c4b9ffb6037bf3c8d64a26b4dba09cf71b04896fd7091cbc88dd522a0d2",
+      "requirements": [
+        "iso.19450",
+        "mcp.2025-11-25",
+        "omg.uml-2.5",
+        "w3c.dtcg-1.0",
+        "w3c.wasm-core-1.0",
+        "w3c.wcag-2.2"
+      ],
+      "specification": "1.62.0",
+      "masks": 4096
+    }
+  ],
+  "image": {
+    "worker": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+    "digest": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+    "imports": "blake3:43b99229ae05f72cac48eef47ff9da4846b397b9a2ace4e23ac4536254d21e29",
+    "exports": "blake3:afa6f96c464535a92948706e965dd0b1a699702b49c964f5a24548d16a668dc7",
+    "site": "blake3:d86f7f28d479d553237d330edf24e9aa12841b42035ce91f99c3357c32614923"
+  },
+  "checkpointKappa": "blake3:4a0aad746cd10a4c30bf457fcbeb0ae5245e74fce948cfe4fa80c93e94177abd",
+  "catalog": "blake3:6b2f6da5df8cd55726e1c334387bbc8a70b2cbd37368c6ef427f416c8d2d0c0e",
+  "profile": "blake3:54f0a69ea3956aea49a27921d0660ecfd3c50857c19ba4d29405325a6a6a1c19",
+  "sharedStandards": [
+    "iso.19450",
+    "mcp.2025-11-25",
+    "omg.uml-2.5",
+    "w3c.dtcg-1.0",
+    "w3c.wasm-core-1.0",
+    "w3c.wcag-2.2"
+  ],
+  "claims": 14,
+  "linked": {
+    "term": "blake3:7043110420b506760ef19115edaa0f2916e6ea24b9a5a430adc5981c2c5c854f",
+    "evaluated": 2,
+    "unresolved": [
+      "blake3:966cf1e7ad8077501546e1a625c3ac62358115394423a0f204a53f6a2c881050",
+      "blake3:42364ea3c894307b139d7b8480c95a2dfe76ed1d7ceeca9fe9e18a2f91046470"
+    ]
+  },
+  "withdrawn": 2,
+  "operations": {
+    "download": {
+      "checks": 30,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "explicitRequest",
+        "wasm",
+        "asyncWeightReader",
+        "ringFits",
+        "workerPlan",
+        "residentBound",
+        "contextPlan",
+        "publicSource",
+        "exportOptIn",
+        "operationGrant",
+        "cpuOnly",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "threadMode",
+        "storageGrant",
+        "secureContext",
+        "worker",
+        "opfs",
+        "fetch",
+        "simd",
+        "exceptions",
+        "pagingRuntime",
+        "strictRuntime"
+      ],
+      "withdrawals": 60
+    },
+    "load": {
+      "checks": 32,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "wasm",
+        "asyncWeightReader",
+        "bridge",
+        "pagingPlan",
+        "ringFits",
+        "workerPlan",
+        "residentBound",
+        "contextPlan",
+        "cachedSource",
+        "verifiedWeights",
+        "exportOptIn",
+        "cpuOnly",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "threadMode",
+        "storageGrant",
+        "secureContext",
+        "worker",
+        "opfs",
+        "fetch",
+        "simd",
+        "exceptions",
+        "pagingRuntime",
+        "strictRuntime"
+      ],
+      "withdrawals": 64
+    },
+    "generate": {
+      "checks": 20,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "wasm",
+        "addressedWeights",
+        "contextBound",
+        "contextIdentity",
+        "idleRing",
+        "exportOptIn",
+        "localExecution",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "readerReady",
+        "secureContext",
+        "worker"
+      ],
+      "withdrawals": 40
+    },
+    "benchmark": {
+      "checks": 20,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "wasm",
+        "bridge",
+        "ringFits",
+        "verifiedIngest",
+        "exportOptIn",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "indexedDB",
+        "secureContext",
+        "worker",
+        "opfs",
+        "syncAccess"
+      ],
+      "withdrawals": 40
+    },
+    "cache": {
+      "checks": 15,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "wasm",
+        "exportOptIn",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "secureContext",
+        "worker",
+        "opfs"
+      ],
+      "withdrawals": 30
+    },
+    "activate": {
+      "checks": 35,
+      "facets": 12,
+      "missingOnEmpty": [
+        "statusSurface",
+        "wasm",
+        "asyncWeightReader",
+        "bridge",
+        "pagingPlan",
+        "addressedWeights",
+        "ringFits",
+        "workerPlan",
+        "residentBound",
+        "contextPlan",
+        "contextIdentity",
+        "cachedSource",
+        "verifiedWeights",
+        "exportOptIn",
+        "cpuOnly",
+        "canvasTokens",
+        "liveStatus",
+        "telemetry",
+        "threadMode",
+        "storageGrant",
+        "readerReady",
+        "secureContext",
+        "worker",
+        "opfs",
+        "fetch",
+        "simd",
+        "exceptions",
+        "pagingRuntime",
+        "strictRuntime"
+      ],
+      "withdrawals": 70
+    }
+  }
+}
