@@ -42,12 +42,22 @@ Preserve the failing evidence. Use independent host checks to bind the
 selected image, numerical reference, observation code and current grants
 before running an admitted experiment.
 
-Run `node tools/graph-cost/admit.mjs` to replay the current browser proposal.
+Run `node tools/graph-cost/admit.mjs` to replay the browser measurement proposal.
 Run `node tools/graph-cost/verify.mjs` for the [measurement and evidence](../../../prism/graph-cost/README.md).
 The peer review replays both. Keep launch, owner, join and nested gather
 costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
+
+Run `node tools/scoped-operand/review.mjs` for the [linked comparison](../../../prism/scoped-operand/README.md).
+Before qualifying another lowering, bind the proposed effects to the observed
+operation names and exclusive clock components through
+[`exposure`](../../../tools/platform/exposure.mjs). Count each affected
+interval once. Separate prefill, delivery through first text and subsequent
+generation. A claim about an unobserved operation requires measurement first.
+The sum of affected intervals assumes unchanged costs elsewhere. New contention
+and changed dependencies require a new comparison. Check previous executable
+digests before repeating a trial.
 
 ## Peer review
 

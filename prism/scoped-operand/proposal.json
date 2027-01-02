@@ -1,0 +1,11 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "owner": ["bind", "platform", "release"],
+    "uses": ["disclose", "consumer", "domain"],
+    "scoped": ["borrow", "owner", "producer", "uses"],
+    "equivalence": ["preserve", "scoped", "numerics", "failures"],
+    "trial": ["compare", "equivalence", "price", "accounting"]
+  },
+  "output": "trial"
+}
