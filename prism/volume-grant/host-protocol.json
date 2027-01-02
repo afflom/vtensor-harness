@@ -1,0 +1,59 @@
+{
+  "checkpoint": {
+    "type": "uor.flow-run.v1",
+    "specVersion": "1.64.0",
+    "admissionKernelVersion": "7.9.0",
+    "flowId": "flow-default",
+    "state": "Queued",
+    "credits": 4,
+    "minCredits": 1,
+    "maxCredits": 8,
+    "consecutiveFailures": 0,
+    "circuitBreakerOpen": false,
+    "retryAfterSec": 0,
+    "stepIndex": 0,
+    "confirmedCount": 0,
+    "totalSteps": 2,
+    "steps": [
+      {
+        "id": "app",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:f716a234bb4eeb23aaf43b3a3cfe2cf8ca498e8aeccf58d2f890c7ef0006f0d3",
+        "idempotencyKey": "blake3:7c3c6fcc2b40ba00abf7f7cb076579e9f27041a4cfd02f23dc1d0c17eb739f1f",
+        "attempts": 0
+      },
+      {
+        "id": "launch",
+        "state": "Queued",
+        "requires": [
+          "app"
+        ],
+        "payloadKappa": "blake3:ab31771f73cc7575df29c096d24b0c1a82e46819a23f24fb5a959acc5038d52e",
+        "idempotencyKey": "blake3:f9203674470a5c7a5a1778b3fcca4cb6990ea6b57b34e5ff5346f182f06f38b9",
+        "attempts": 0
+      }
+    ],
+    "dispatchedStepIds": [],
+    "blockedByBarrier": [],
+    "checkpointKappa": "blake3:9b19458eab30b473f853f1e256325c5245e28e73ee3f5b86fda531dca557c6a6",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.64.0",
+      "graphqlOp": "createFlowRun",
+      "mediaType": "application/json",
+      "sourceModelKappa": "blake3:9b19458eab30b473f853f1e256325c5245e28e73ee3f5b86fda531dca557c6a6",
+      "outputBlake3": "blake3:9b19458eab30b473f853f1e256325c5245e28e73ee3f5b86fda531dca557c6a6",
+      "target": "uor://uor/runtime/flow-control",
+      "emissionTagSha256": "940c18f084491f3416a6273a08405f00c75695cdef38a373c1c3d0170e742735"
+    }
+  },
+  "verification": {
+    "verified": true,
+    "contradictions": [],
+    "admissionKernelVersion": "7.9.0"
+  }
+}
