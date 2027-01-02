@@ -1,3 +1,4 @@
+import {source as original,previousAssets} from '../shell/history.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -54,8 +55,8 @@ export async function plan(dir){
   const add=(id,requires,data)=>steps.push({id,requires,payloadKappa:identity(data)});
   add('volume',[],{seal:replay('prism/image'),pin});
   add('continuity',[],{prior:await verify('prism/linear-use',true),archive});
-  add('source',['volume','continuity'],files.map(file=>[file,identity(readFileSync(file,'utf8'))]));
-  add('application',['source'],assets());
+  add('source',['volume','continuity'],files.map(file=>[file,original(file)]));
+  add('application',['source'],previousAssets);
   add('stream',['application'],read(dir,'stream'));
   add('withdraw',['application'],read(dir,'withdraw'));
   add('grant',['application','volume'],{certificate:chat.certificate,activationMs:chat.activationMs});

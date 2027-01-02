@@ -16,7 +16,7 @@ export function source(path){
 }
 export function measurementSite(){
   const live=current();
-  assert.deepEqual(live,JSON.parse(readFileSync('prism/package-source/site.json')));
+  assert.deepEqual(live,JSON.parse(readFileSync('prism/shell/site.json')));
   const numerical=site=>Object.entries(site).filter(([p])=>p.endsWith('.wasm')).map(([,hash])=>hash);
   assert.equal(numerical(live).length,1);
   assert.deepEqual(numerical(live),numerical(measured));

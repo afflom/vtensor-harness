@@ -49,7 +49,7 @@ export async function plan(dir,live=false){
   for(const key of ['usage','text','request'])assert.deepEqual(stream[key],read('prism/settle','stream')[key]);
   if(live){
     assert.deepEqual(measurementSite(),site);
-    const next=await verifyDelivery('prism/package-source',true,sample,compiled,binding,
+    const next=await verifyDelivery('prism/shell',true,sample,compiled,binding,
       pass.prelude,pass.prelude,parent,['Unbound transport receipt','Unbound proof result']);
     for(const key of ['usage','text','request'])assert.deepEqual(next.stream[key],stream[key]);
   }
