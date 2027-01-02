@@ -1,0 +1,77 @@
+{
+  "action": "create",
+  "initialCredits": 4,
+  "steps": [
+    {
+      "id": "source",
+      "requires": [],
+      "payloadKappa": "blake3:05b36902ac3d08b0f0e60ffc21ce7e3c128d07264dd74ed6818e9178805c0e10"
+    },
+    {
+      "id": "provider",
+      "requires": [
+        "source"
+      ],
+      "payloadKappa": "blake3:4d902bda2104f0b242c2e317531a656963b0c5daf4ee3e556b70ebdc2ad0caa5"
+    },
+    {
+      "id": "frontier",
+      "requires": [
+        "provider"
+      ],
+      "payloadKappa": "blake3:85d1999cab56223dd2ef86de92111e0be52d1a43a2cf5d099377be02f40efa9a"
+    },
+    {
+      "id": "capacity",
+      "requires": [
+        "provider"
+      ],
+      "payloadKappa": "blake3:d94da05cb74d2fcf48232dd39657feaa48fc4cab35267e8b3ba991bab18fa190"
+    },
+    {
+      "id": "visits",
+      "requires": [
+        "provider"
+      ],
+      "payloadKappa": "blake3:8db8c3c1c62876bdd43fccab996f364587e8abf2ba0f7638ad1cafd20979cb64"
+    },
+    {
+      "id": "dispatch",
+      "requires": [
+        "frontier",
+        "capacity",
+        "visits"
+      ],
+      "payloadKappa": "blake3:edd4f6cfa0076dab8e4739af524f9a06d702849fb2a4beb8ea5b0af701cdcc53"
+    },
+    {
+      "id": "lifecycle",
+      "requires": [
+        "dispatch"
+      ],
+      "payloadKappa": "blake3:6ca4adef51898b31418120266853521040def2bd089376ce4691f02ccce98665"
+    },
+    {
+      "id": "fresh",
+      "requires": [
+        "dispatch"
+      ],
+      "payloadKappa": "blake3:c49461dcfc59dad1f1ad4efe03044fe3deb1064a9042d0ee9f3e212e3d8617c0"
+    },
+    {
+      "id": "comparison",
+      "requires": [
+        "fresh",
+        "lifecycle"
+      ],
+      "payloadKappa": "blake3:abc12b84eca664fa6d45f3c9f3407277e89a0032a14322f9ac1b021058baaad5"
+    },
+    {
+      "id": "delivery",
+      "requires": [
+        "comparison"
+      ],
+      "payloadKappa": "blake3:1b05d228c5c5b357b0e98d3391b3038a80c34a47cf055fea77b5a6c33d6b9a10"
+    }
+  ]
+}

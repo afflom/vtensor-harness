@@ -1,0 +1,163 @@
+{
+  "headroom": 3991424,
+  "comparisons": {
+    "initial": {
+      "gather": {
+        "n": 2,
+        "onset": 110.59999996423721,
+        "complete": 21715.785408523843,
+        "scheduling": 16.185408499999994,
+        "read": 14915.750000476837,
+        "copy": 814.8500007987022,
+        "verify": 5876.049998521805
+      },
+      "family": {
+        "n": 2,
+        "onset": 545.6499999761581,
+        "complete": 16103.41819298808,
+        "scheduling": 12.218192999999985,
+        "read": 9612.150002479553,
+        "copy": 936.7999987006187,
+        "verify": 5487.299998998642
+      },
+      "bounded": {
+        "n": 2,
+        "onset": 145.75,
+        "complete": 20102.801671499998,
+        "scheduling": 76.5516715,
+        "read": 13428.700000941753,
+        "copy": 789.3999990820885,
+        "verify": 5723.199999988079
+      }
+    },
+    "confirmation": {
+      "gather": {
+        "n": 2,
+        "onset": 134.8499999642372,
+        "complete": 20024.5395765,
+        "scheduling": 23.78957650000001,
+        "read": 13656.699998617172,
+        "copy": 713.349999666214,
+        "verify": 5536.200001239777
+      },
+      "family": {
+        "n": 2,
+        "onset": 550.4000000357628,
+        "complete": 20149.85103451192,
+        "scheduling": 23.301034500000014,
+        "read": 12920.950000822544,
+        "copy": 997.049998998642,
+        "verify": 6145.899999797344
+      },
+      "bounded": {
+        "n": 2,
+        "onset": 141.60000002384186,
+        "complete": 29531.64710798808,
+        "scheduling": 112.94710800000001,
+        "read": 20449.100002110004,
+        "copy": 796.6499977111816,
+        "verify": 8018.200000047684
+      }
+    },
+    "pooled": {
+      "gather": {
+        "n": 4,
+        "onset": 122.72499996423721,
+        "complete": 20870.16249251192,
+        "scheduling": 19.987492500000002,
+        "read": 14286.224999547005,
+        "copy": 764.1000002324581,
+        "verify": 5706.124999880791
+      },
+      "family": {
+        "n": 4,
+        "onset": 548.0250000059605,
+        "complete": 18126.63461375,
+        "scheduling": 17.75961375,
+        "read": 11266.550001651049,
+        "copy": 966.9249988496304,
+        "verify": 5816.599999397993
+      },
+      "bounded": {
+        "n": 4,
+        "onset": 143.67500001192093,
+        "complete": 24817.22438974404,
+        "scheduling": 94.74938975,
+        "read": 16938.90000152588,
+        "copy": 793.024998396635,
+        "verify": 6870.700000017881
+      }
+    }
+  },
+  "eligibility": {
+    "family": {
+      "gate": {
+        "eligible": false,
+        "missing": [
+          [
+            "confirmation",
+            "family",
+            "onset"
+          ],
+          [
+            "confirmation",
+            "family",
+            "complete"
+          ],
+          [
+            "confirmation",
+            "improvement"
+          ],
+          [
+            "pooled",
+            "family",
+            "onset"
+          ]
+        ],
+        "program": "blake3:93fd0fc44a85907ebf40a849f9792ded10102d4b14206396d2d3bed21ee48e76",
+        "evaluated": 9
+      },
+      "displacement": 186595456,
+      "withinRecordedSlack": false
+    },
+    "bounded": {
+      "gate": {
+        "eligible": false,
+        "missing": [
+          [
+            "confirmation",
+            "bounded",
+            "onset"
+          ],
+          [
+            "confirmation",
+            "bounded",
+            "complete"
+          ],
+          [
+            "confirmation",
+            "improvement"
+          ],
+          [
+            "pooled",
+            "bounded",
+            "onset"
+          ],
+          [
+            "pooled",
+            "bounded",
+            "complete"
+          ],
+          [
+            "pooled",
+            "improvement"
+          ]
+        ],
+        "program": "blake3:2fe169fbb8d0d03ed343c47441dc9326cdeee8f9438b1bdd8f24928dd6c19cdc",
+        "evaluated": 9
+      },
+      "displacement": 0,
+      "withinRecordedSlack": true
+    }
+  }
+}
