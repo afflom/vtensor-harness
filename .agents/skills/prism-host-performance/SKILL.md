@@ -29,6 +29,26 @@ Require withdrawal tests, numerical agreement and forward and reverse timings
 before selecting a worker. Publish rejected trials as evidence without shipping
 their workers. See `prism/platform/README.md` for the replay procedure.
 
+## Submit a proposal before implementing a browser experiment
+
+Use the [proposal API](../../../tools/platform/propose.mjs) to check the
+computational claim. Give the receiving target its own typed port contract.
+A proposal supplies an expression and a target. It cannot supply its own
+laws, proofs or release permission. Reuse the current contract only for the
+outcome it actually authorizes. Project the operation graph to Console,
+validate the original twelve facets, compile the guest, check the negative
+vectors and verify the causal flow. Stop when the verifier refuses a claim.
+Preserve the failing evidence. Use independent host checks to bind the
+selected image, numerical reference, observation code and current grants
+before running an admitted experiment.
+
+Run `node tools/graph-cost/admit.mjs` to replay the current browser proposal.
+Run `node tools/graph-cost/verify.mjs` for the [measurement and evidence](../../../prism/graph-cost/README.md).
+The peer review replays both. Keep launch, owner, join and nested gather
+costs distinct. Use the measured operation to locate the affected dependency.
+Only an independent numerical and paired end-to-end comparison can support
+a performance change.
+
 ## Peer review
 
 Run `node .agents/skills/prism-host-performance/scripts/review.mjs` with access to agy and prism.uor.foundation. Keep its JSON output in a private temporary directory. The script selects the installed Neon High model and checks the published model and current Console guidance. Never grant agy automatic command approval. Keep prompts, private traces, tool arguments, credentials and checkpoint bytes out of review inputs.

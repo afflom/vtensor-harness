@@ -1,0 +1,12 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "owner": ["bind", "platform", "release"],
+    "elapsed": ["partition", "owner", "clocks"],
+    "volume": ["account", "owner", "transport", "occupancy"],
+    "work": ["contract", "owner", "dense", "routed"],
+    "comparison": ["compare", "elapsed", "work", "volume", "reference"],
+    "trial": ["observe", "comparison", "observer"]
+  },
+  "output": "trial"
+}

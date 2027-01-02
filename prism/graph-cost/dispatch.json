@@ -1,0 +1,20 @@
+{
+  "input": "blake3:6215bc0f29a3562694f24007ba58c6da71a0c92aff6d4a43b3cfa0c01ef366f5",
+  "output": "blake3:c38ec419018836d3118269156c3142dc3b3a121ebf308a4f6d719996c0987e6a",
+  "loop": "blake3:631f3f60d95e29518c354e42cc568d7dc46732d972177a583bec9dd081694800",
+  "meter": "blake3:7726de2d46248e39564ef020459f37dd86a1cb1fbca0e4ed9931e0edf83e1954",
+  "calls": [
+    "vtensor_gather(dst->src[0], params->wdata, ids.data, ids.nb[0], 0, dst->src[1]->ne[0], dst->src[0]->ne[1], 0);",
+    "vtensor_gather(src0, pages, matrix_row_counts, sizeof(int64_t), cur_a, n_ids, n_as, 1);"
+  ],
+  "fields": [
+    "calls",
+    "absorbed",
+    "dispatch",
+    "gathers",
+    "gather",
+    "join",
+    "products",
+    "coefficients"
+  ]
+}
