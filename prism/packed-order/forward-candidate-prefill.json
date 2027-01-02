@@ -1,0 +1,105 @@
+{
+  "arm": "candidate",
+  "task": "prefill",
+  "counters": {
+    "sharedProofJobs": 895,
+    "sharedProofBytes": 379756544,
+    "peerViews": 9731,
+    "peerViewBytes": 4134707200,
+    "localUniqueBytes": 4702642176,
+    "localBytes": 4702642176,
+    "poolPlanMicros": 152700,
+    "poolRetiredBytes": 3344965632,
+    "proofLanes": 7,
+    "concurrentProofJobs": 8898,
+    "demandProofJobs": 833,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 11731,
+    "operandDrains": 11731,
+    "routeMacs": 47135588352,
+    "routeCoefficients": 11604590592,
+    "transportColumns": 44952,
+    "transportWaitMicros": 4946375,
+    "transportLeadMicros": 7556705,
+    "operandPlaceMicros": 1496777,
+    "operandEarlyBytes": 4702642176,
+    "proofJobs": 11067,
+    "poolCapacityBytes": 1373056616,
+    "poolPeakBytes": 1368854192,
+    "hashMicros": 6984040,
+    "waitMicros": 2792065
+  },
+  "volume": true,
+  "binding": "blake3:a56296602a756d1841e3b223e57a930987b95d0ede6a1e8826bf0f1c83b3fdad",
+  "before": {
+    "load": [
+      6.67,
+      6.43,
+      9.32
+    ],
+    "freeBytes": 16298737664
+  },
+  "after": {
+    "load": [
+      9.18,
+      7.06,
+      9.41
+    ],
+    "freeBytes": 16240746496
+  },
+  "wallMs": 42200.750042,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 5051.629999995232,
+  "verifyMs": 2869.5999999046326,
+  "loadMs": 7897.59500002861,
+  "readyMs": 15976.799999952316,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 25339.420000076294,
+  "workers": 12,
+  "usage": {
+    "prompt": 48,
+    "cached": 0,
+    "prefill": 48,
+    "generated": 1,
+    "remaining": 0
+  },
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ]
+  ],
+  "sourceBytes": 4743311484,
+  "runtimePeakBytes": 2921845144,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 11067,
+  "unconfirmed": 0
+}

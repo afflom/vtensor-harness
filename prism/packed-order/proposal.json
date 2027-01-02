@@ -1,0 +1,12 @@
+{
+  "target": "uor://afflom/prisms/prism/api/browser",
+  "expressions": {
+    "owner": ["bind", "platform", "release"],
+    "layout": ["project", "owner", "coordinates", "codec"],
+    "planes": ["commute", "layout", "scale"],
+    "visit": ["share", "planes", "consumer", "domain"],
+    "checked": ["preserve", "visit", "oracle", "rejection"],
+    "account": ["price", "checked", "clock", "capacity"]
+  },
+  "output": "account"
+}

@@ -1,0 +1,80 @@
+{
+  "arm": "candidate",
+  "task": "stream",
+  "counters": {
+    "sharedProofJobs": 1487,
+    "sharedProofBytes": 631447552,
+    "peerViews": 12386,
+    "peerViewBytes": 5261492224,
+    "localUniqueBytes": 6190891008,
+    "localBytes": 7862738944,
+    "poolPlanMicros": 267156,
+    "poolRetiredBytes": 6948417498,
+    "proofLanes": 7,
+    "concurrentProofJobs": 10374,
+    "demandProofJobs": 2012,
+    "proofReturns": 0,
+    "proofTransfers": 0,
+    "operandShares": 104,
+    "operandPins": 25567,
+    "operandDrains": 25567,
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 10440705,
+    "transportLeadMicros": 13056715,
+    "operandPlaceMicros": 2086447,
+    "operandEarlyBytes": 7862738944,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927000,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 9596000,
+    "waitMicros": 5692130
+  },
+  "volume": true,
+  "binding": "blake3:a56296602a756d1841e3b223e57a930987b95d0ede6a1e8826bf0f1c83b3fdad",
+  "before": {
+    "load": [
+      11.39,
+      9.69,
+      9.91
+    ],
+    "freeBytes": 17464664064
+  },
+  "after": {
+    "load": [
+      13.54,
+      10.71,
+      10.24
+    ],
+    "freeBytes": 17289719808
+  },
+  "wallMs": 74186.33264800001,
+  "routing": 8,
+  "available": 12,
+  "provider": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+  "mountMs": 5160.840000033379,
+  "verifyMs": 2855.5049999952316,
+  "loadMs": 7384.450000047684,
+  "readyMs": 15546.425000071526,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 57600.23000001907,
+  "firstMs": 37379.35000002384,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7941190162,
+  "runtimePeakBytes": 2921974760,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18551,
+  "unconfirmed": 0
+}

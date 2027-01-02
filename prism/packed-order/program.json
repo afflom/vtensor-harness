@@ -1,0 +1,42 @@
+{
+  "source": "blake3:1e565ac5059392c04ed3323dc003e6ec667f7d0d2f136a08fd05b9145e5e1144",
+  "adapter": "blake3:9114d9b3f245c7e48d318f584856e717030077f3e2921e3f517a16e1441aff1e",
+  "guest": "blake3:d63661113db5f1883110b21d0740ce17aa494594d35370ef828afe66119fa7fd",
+  "prior": "blake3:cee90de28c617df0166d48b71309ce0998266ee026e3feddcb7bf5d365d44610",
+  "rows": "blake3:afd36219de1bb68e4a17a85cc05a6c222be77f8c97ca8e6d9a8a8244e805fc0f",
+  "visitor": "blake3:c266aa19afa4c678eecabd08e6635dc927d04fef7f37edb99220a61627419079",
+  "plans": [
+    {
+      "encoding": "AffineFour",
+      "name": "prism_q4_k",
+      "fields": {
+        "low": 8
+      },
+      "relation": "blake3:c5acf615d725dbaae79bbbda118d72c76d3fecf0bf69a533f3179f6bd3e83880",
+      "before": 32,
+      "after": 8
+    },
+    {
+      "encoding": "AffineFive",
+      "name": "prism_q5_k",
+      "fields": {
+        "low": 8,
+        "high": 2
+      },
+      "relation": "blake3:bb8adb7225de4712ff4234b43c317f181dfe59b00db06a7f713cf3999cb1d060",
+      "before": 32,
+      "after": 10
+    },
+    {
+      "encoding": "SignedSix",
+      "name": "prism_q6_k",
+      "fields": {
+        "low": 8,
+        "high": 4
+      },
+      "relation": "blake3:3023231d10d39b3f71af194fc6c6fbb984cc74b0ef39b30d12ad444bdc3e9705",
+      "before": 32,
+      "after": 12
+    }
+  ]
+}

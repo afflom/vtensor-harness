@@ -49,6 +49,13 @@ costs distinct. Use the measured operation to locate the affected dependency.
 Only an independent numerical and paired end-to-end comparison can support
 a performance change.
 
+Run `node tools/packed-order/review.mjs` for the [packed coefficient trial](../../../prism/packed-order/README.md).
+Check that all uses of a source byte agree on its new address, including
+the scale and bit selection. Distinguish the abstract permutation count,
+linked instructions, and measured latency. Check the linked producer is
+inside the admitted visitor. An isolated row timing cannot establish a
+benefit on fresh browser requests.
+
 Run `node tools/publication-cut/review.mjs` for the [owner acceptance intervals](../../../prism/publication-cut/README.md).
 For each affected operand class compare the final acceptance with the latest
 unaffected one in the same group. Keep computed proofs separate from accepted
