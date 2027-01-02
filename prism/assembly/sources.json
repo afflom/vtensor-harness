@@ -1,0 +1,103 @@
+{
+  "original": [
+    [
+      "test/browser-assembly.test.mjs",
+      "blake3:e6fa48ba9ecf08e46b296c57ad38d5c8caf66a6346ecef2ae4a72c7ad2d92f7e"
+    ],
+    [
+      "tools/assembly/report.mjs",
+      "blake3:2dc07b76b36006e98782703e865a50569622ef2c1d8d72a1b43fa0f572800560"
+    ],
+    [
+      "src/prism/assembly.mjs",
+      "blake3:ddbe206226e2c2716b5d4bd3c2d8722aca29a53a80ef06a3071f44e1051def01"
+    ],
+    [
+      "src/prism/volume.mjs",
+      "blake3:759e1506993804d59e22b0afefc3f8352c632c26ac217dbc4ada26bde07a6c2f"
+    ],
+    [
+      "tools/assembly/qualify.sh",
+      "blake3:3476e4a3ce68bd6896ae2e1e1de5f06142d3cd46995380cfdd38b4bd386b6459"
+    ],
+    [
+      "prism/obligations/assembly.mjs",
+      "blake3:de67d30a507524765c74b68766b0f54629e2b719e421487de3e43892d8391435"
+    ],
+    [
+      "tools/cover/trial.mjs",
+      "blake3:b6fe9c1b5573c0631ce0710f20207607d7472a4d9ce405ce217c1cdf3311d340"
+    ],
+    [
+      "tools/probe-browser.mjs",
+      "blake3:d2b57105c5d3fdecc0346d0121b68fe15c1bd140c81fdec0656c6f852d875919"
+    ],
+    [
+      "tools/column-domain/settle.mjs",
+      "blake3:7dcc02975b7e2441d86648a956b9000d3a82757b590901be36bf563fd642d7ca"
+    ],
+    [
+      "tools/column-domain/resolve.mjs",
+      "blake3:11b314c3dd522baa2043c0b6e7f94ad82f087fdb164d496225513ae99773e848"
+    ],
+    [
+      "tools/assembly/lower.mjs",
+      "blake3:9e0cb87af5ab00ccb0f58c4043ef0eb5adabcc5344bf4060c473dbbcf8241d1a"
+    ],
+    [
+      "tools/assembly/trial.mjs",
+      "blake3:d7b3492b823a1dc037caabeb86ddf4d8ca616bf54af48752c29ea80eba717cfb"
+    ],
+    [
+      "tools/assembly/run.sh",
+      "blake3:f7faad5fb55d7864f4903fdae88811e3811219c20d6d061a7651388b6ae263e7"
+    ],
+    [
+      "tools/assembly/verify.mjs",
+      "blake3:7458f4e1fd30b188d75302592881bd5fb82a9fc0c19f5775b4ec1288ccc20ca3"
+    ]
+  ],
+  "edits": {
+    "tools/assembly/trial.mjs": [
+      [
+        2539,
+        2691,
+        ""
+      ]
+    ],
+    "tools/assembly/verify.mjs": [
+      [
+        5368,
+        6133,
+        ""
+      ],
+      [
+        6226,
+        6283,
+        "    ['reverse',['original'],{sources:sources(),reverse}],\n"
+      ],
+      [
+        8385,
+        8486,
+        "    ['source',[],{parent:replay('prism/volume'),pin,sources:sources()}],\n"
+      ],
+      [
+        9067,
+        9159,
+        ""
+      ]
+    ],
+    "tools/assembly/report.mjs": [
+      [
+        3850,
+        4471,
+        ""
+      ],
+      [
+        6258,
+        6641,
+        ""
+      ]
+    ]
+  }
+}

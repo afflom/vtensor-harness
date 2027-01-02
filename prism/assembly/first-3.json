@@ -1,0 +1,63 @@
+{
+  "arm": "control",
+  "task": "stream",
+  "counters": {
+    "routeMacs": 85714796544,
+    "routeCoefficients": 25458376704,
+    "transportColumns": 81744,
+    "transportWaitMicros": 12787070,
+    "transportLeadMicros": 16465625,
+    "operandPlaceMicros": 2409217,
+    "operandEarlyBytes": 7679033344,
+    "proofJobs": 14568,
+    "poolCapacityBytes": 1372927024,
+    "poolPeakBytes": 1368935696,
+    "hashMicros": 10793185,
+    "waitMicros": 12782210
+  },
+  "volume": true,
+  "binding": "blake3:5937a87bb5b6c4f851e69f667dbcfacbf3eedca8d8881b4441b5450943b9a57e",
+  "before": {
+    "load": [
+      14.7,
+      11.92,
+      13.47
+    ],
+    "freeBytes": 16377524224
+  },
+  "after": {
+    "load": [
+      13.97,
+      12.38,
+      13.47
+    ],
+    "freeBytes": 15730950144
+  },
+  "wallMs": 95764.925433,
+  "frames": 119,
+  "longest": 6100.574999928474,
+  "mountMs": 5502.2300000190735,
+  "verifyMs": 3306.4349999427795,
+  "loadMs": 14242.784999966621,
+  "readyMs": 23356.225000023842,
+  "preflight": 2174280000,
+  "joint": 0,
+  "loaderBytes": 2162275860,
+  "elapsedMs": 71074.61500000954,
+  "firstMs": 46676.55999994278,
+  "workers": 12,
+  "usage": {
+    "prompt": 75,
+    "cached": 0,
+    "prefill": 75,
+    "generated": 13,
+    "remaining": 1048563
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "sourceBytes": 7757484562,
+  "runtimePeakBytes": 2921974736,
+  "transportPeakBytes": 3604480,
+  "verificationBytes": 7342784,
+  "leafReads": 18098,
+  "unconfirmed": 0
+}
